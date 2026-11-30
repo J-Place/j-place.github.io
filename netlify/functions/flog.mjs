@@ -10,7 +10,10 @@ import seed from '../../api/flog/seed.mjs';
 const ORIGINS = ['https://j-place.github.io', 'http://localhost:8080'];
 
 export default async request => {
-  const handle = createHandler({ store: blobsStore(getStore('flog')), seed, origins: ORIGINS });
+  // Strong consistency: Blobs' default (eventual) can serve a read from
+  // before a write for up to a minute, so the calendar the form goes back
+  // to missed the swim just saved
+  const handle = createHandler({ store: blobsStore(getStore({ name: 'flog', consistency: 'strong' })), seed, origins: ORIGINS });
   return handle(request);
 };
 
