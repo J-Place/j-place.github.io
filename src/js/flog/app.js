@@ -1,6 +1,7 @@
 // FLOG mockup: the pages. Each repeated thing has one render function that
 // takes data and returns its HTML (renderWorkout, renderDay, renderWeek,
-// renderMonth, renderTotals, renderWorkoutForm, renderEvents,
+// renderMonth, renderTotals, renderWorkoutForm, renderEvents, renderEvent,
+// renderPastEvent, renderMonthlyProgress, renderAwards, renderGtdCard,
 // renderPreferences):
 // each is meant to become one React component. Data only ever comes from
 // flog-api.js (window.FlogApi), in the Fitness Log's own field names.
@@ -414,31 +415,48 @@
   // Remove yourself (after a confirm) and Re-enter, then past years'
   // results, the latest five and Show more. view: GET /events' { events, past }.
   var PAST_SHOWN = 5;
+  var EVENT_NAME = { gtd: 'Go the Distance', nile: 'Swim the Nile', atlantic: 'Swim the Atlantic', world: 'Swim Around the World', vc: 'Virtual Championships' };
   var EVENT_PITCH = {
     gtd: function (year) { return 'Set your own distance goal for ' + year + ' and watch your logged swims add up toward it.'; },
-    nile: function (year, e) { return 'Swim the length of the Nile, ' + number(e.GoalMiles) + ' miles, in ' + year + '.'; },
-    atlantic: function (year, e) { return 'Swim across the Atlantic, ' + number(e.GoalMiles) + ' miles, in ' + year + '.'; },
-    world: function (year, e) { return 'Swim around the world, ' + number(e.GoalMiles) + ' miles, in ' + year + '.'; },
+    nile: function (year, e) { return 'Swim the length of the Nile, ' + number(e.GoalRawDistance) + ' miles, in ' + year + '.'; },
+    atlantic: function (year, e) { return 'Swim across the Atlantic, ' + number(e.GoalRawDistance) + ' miles, in ' + year + '.'; },
+    world: function (year, e) { return 'Swim around the world, ' + number(e.GoalRawDistance) + ' miles, in ' + year + '.'; },
     vc: function () { return 'Swim the championship events in your own pool or open water during the event window, then submit your results to see how you place.'; }
   };
 
-  function renderEvent(e, year) {
-    var distance = e.GoalMiles !== undefined;
-    var miles = distance ? e.YearYards / 1760 : 0;
+  // A milestone line: the latest reached and the next to go
+  function milestoneText(p) {
+    var parts = [];
+    if (p.latestMilestone) parts.push('Reached ' + esc(p.latestMilestone.title) + ' on ' + esc(p.latestMilestone.date));
+    if (p.nextMilestone) parts.push('next: ' + esc(p.nextMilestone.title));
+    var text = parts.join(', ');
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) + '.' : '';
+  }
+
+  // One event's card. e: an event (Bonfire's shape; Series is which one);
+  // signedUp: it's in current; progress: its gtdProgress row; yearYards:
+  // this year's swims, for the pitch; awards: getGtdAwards, or null (Go the
+  // Distance's card shows the award earned, linked to the Awards card below)
+  function renderEvent(e, year, signedUp, progress, yearYards, awards) {
+    var distance = e.GoalUnit === 'mi';
     var body;
-    if (e.SignedUp) {
+    if (signedUp) {
       body = '<p class="flog-event__status">' + icon('check-circle') + 'You’re signed up for ' + year + '.</p>';
-      if (distance) {
-        var share = Math.min(1, miles / e.GoalMiles);
-        body += '<p class="flog-event__progress"><strong>' + esc(distanceText(miles, 'mi')) + '</strong> of ' + number(e.GoalMiles) + ' miles</p>' +
+      if (distance && progress) {
+        var miles = progress.totalYards / 1760;
+        var share = Math.min(1, progress.totalYards / progress.goalYards);
+        var milestones = milestoneText(progress);
+        body += '<p class="flog-event__progress"><strong>' + esc(distanceText(miles, 'mi')) + '</strong> of ' + number(progress.goalRawDistance) + ' miles</p>' +
           '<div class="flog-meter" role="img" aria-label="' + Math.round(share * 100) + '% of your goal"><span class="flog-meter__fill" style="width: ' + (share * 100).toFixed(1) + '%"></span></div>' +
+          (milestones ? '<p class="flog-event__milestone">' + icon('flag') + milestones + '</p>' : '') +
+          (e.Series === 'gtd' ? renderAwardBadge(awards, '#awards') : '') +
           '<p class="flog-event__note">Every swim you log this year counts, pool and open water.</p>';
       } else {
         body += '<p class="flog-event__note">Swim your events in your own pool or open water during the event window, then submit your results.</p>';
       }
       body += '<p class="flog-event__actions"><button type="button" class="flog-btn flog-btn--quiet flog-btn--small" data-remove="' + e.EventID + '">Remove yourself</button></p>' +
         '<div class="flog-confirm" data-confirm="' + e.EventID + '" role="group" aria-labelledby="flog-confirm-' + e.EventID + '" hidden>' +
-          '<h3 class="flog-confirm__title" id="flog-confirm-' + e.EventID + '" tabindex="-1">Remove yourself from ' + esc(e.Name) + '?</h3>' +
+          '<h3 class="flog-confirm__title" id="flog-confirm-' + e.EventID + '" tabindex="-1">Remove yourself from ' + esc(e.EventTitle) + '?</h3>' +
           '<p class="flog-confirm__text">Your swims stay in your log, and you can re-enter any time this year.</p>' +
           '<div class="flog-actions">' +
             '<button type="button" class="flog-btn flog-btn--danger-solid" data-event="' + e.EventID + '" data-signed-up="false">Remove me</button>' +
@@ -447,48 +465,138 @@
         '</div>';
     } else {
       var verb = e.Removed ? 'Re-enter' : 'Sign up';
+      var already = yearYards / 1760;
       body = (e.Removed ? '<p class="flog-event__status flog-event__status--out">You removed yourself from this event.</p>' : '') +
-        '<p class="flog-event__pitch">' + EVENT_PITCH[e.EventID](year, e) +
-          (distance ? ' Every swim you log counts, pool and open water' + (miles ? ': you’ve swum ' + esc(distanceText(miles, 'mi')) + ' miles this year already.' : '.') : '') +
+        '<p class="flog-event__pitch">' + EVENT_PITCH[e.Series](year, e) +
+          (distance ? ' Every swim you log counts, pool and open water' + (already ? ': you’ve swum ' + esc(distanceText(already, 'mi')) + ' miles this year already.' : '.') : '') +
         '</p>';
-      body += e.EventID === 'gtd'
-        ? '<form class="flog-event__join" data-event-form="gtd"' + (e.Removed ? ' data-reenter' : '') + ' novalidate>' +
+      body += e.Series === 'gtd'
+        ? '<form class="flog-event__join" data-event-form="' + e.EventID + '"' + (e.Removed ? ' data-reenter' : '') + ' novalidate>' +
             '<div class="flog-field">' +
-              '<label class="flog-label" for="flog-GoalMiles">Your goal <span class="flog-label__note">(miles)</span></label>' +
-              '<input class="flog-input flog-input--number" type="number" inputmode="numeric" min="1" max="5000" step="1" id="flog-GoalMiles" name="GoalMiles" value="' + (e.GoalMiles || 100) + '" required aria-describedby="flog-error-GoalMiles">' +
-              fieldError('GoalMiles') +
+              '<label class="flog-label" for="flog-GoalRawDistance">Your goal <span class="flog-label__note">(miles)</span></label>' +
+              '<input class="flog-input flog-input--number" type="number" inputmode="decimal" min="1" max="5000" step="any" id="flog-GoalRawDistance" name="GoalRawDistance" value="' + (e.GoalRawDistance || 100) + '" required aria-describedby="flog-error-GoalRawDistance">' +
+              fieldError('GoalRawDistance') +
             '</div>' +
             '<button type="submit" class="flog-btn flog-btn--primary">' + verb + '</button>' +
           '</form>'
         : '<p class="flog-event__actions"><button type="button" class="flog-btn flog-btn--primary" data-event="' + e.EventID + '" data-signed-up="true"' + (e.Removed ? ' data-reenter' : '') + '>' + verb + '</button></p>';
     }
-    return '<li class="flog-card flog-event' + (e.SignedUp ? ' is-in' : '') + '" data-event-card="' + e.EventID + '">' +
-      '<h2 class="flog-card__title">' + icon('flag') + esc(e.Name) + '</h2>' + body + '</li>';
+    return '<li class="flog-card flog-event' + (signedUp ? ' is-in' : '') + '" data-event-card="' + e.EventID + '">' +
+      '<h2 class="flog-card__title">' + icon('flag') + esc(EVENT_NAME[e.Series]) + '</h2>' + body + '</li>';
   }
 
-  // A past year's result: Go the Distance and the challenges by miles
-  // against the goal; the Virtual Championships as taking part
+  // A past year's result, its event linked to the results: Go the Distance
+  // and the challenges by miles against the goal; the Virtual
+  // Championships as taking part
   function renderPastEvent(p, i) {
-    var result = p.GoalMiles
-      ? esc(distanceText(p.Miles || 0, 'mi')) + ' of ' + number(p.GoalMiles) + ' miles' +
-        ((p.Miles || 0) >= p.GoalMiles ? ' <span class="flog-past__met">' + icon('check-circle') + 'Goal met</span>' : '')
+    var title = /^(\d{4}) (.*)$/.exec(p.EventTitle) || [null, '', p.EventTitle];
+    var miles = (p.TotalYards || 0) / 1760;
+    var result = p.GoalRawDistance
+      ? esc(distanceText(miles, 'mi')) + ' of ' + number(p.GoalRawDistance) + ' miles' +
+        (miles >= p.GoalRawDistance ? ' <span class="flog-past__met">' + icon('check-circle') + 'Goal met</span>' : '')
       : 'Took part';
     return '<li class="flog-past__item"' + (i >= PAST_SHOWN ? ' data-past-more hidden' : '') + '>' +
-      '<span class="flog-past__year">' + p.Year + '</span>' +
-      '<span class="flog-past__name">' + esc(p.Name) + '</span>' +
+      '<span class="flog-past__year">' + esc(title[1]) + '</span>' +
+      '<a class="flog-past__name" href="' + esc(p.EventResultsURL) + '">' + esc(title[2]) + '<span class="visually-hidden"> results</span></a>' +
       '<span class="flog-past__result">' + result + '</span>' +
     '</li>';
   }
 
-  function renderEvents(view) {
-    var list = view.events || [];
+  // Go the Distance by month (Bonfire's monthlyProgress), as bars in the
+  // Totals default unit, with the year's total. Each bar's distance is also
+  // its text, so the chart reads without the picture.
+  function renderMonthlyProgress(rows, unit, year) {
+    var max = rows.reduce(function (m, r) { return Math.max(m, r.TotalYards); }, 0);
+    var total = rows.reduce(function (t, r) { return t + r.TotalYards; }, 0);
+    return '<section class="flog-card flog-monthly" id="monthly-progress" aria-labelledby="flog-monthly-title">' +
+      '<h2 class="flog-card__title" id="flog-monthly-title">' + year + ' Go the Distance by month</h2>' +
+      '<p class="flog-monthly__total"><strong>' + esc(formatDistance(total, unit)) + '</strong> this year</p>' +
+      '<ol class="flog-monthly__bars">' + rows.map(function (r) {
+        var share = max ? r.TotalYards / max : 0;
+        return '<li class="flog-monthly__month">' +
+          '<span class="flog-monthly__value">' + esc(formatDistance(r.TotalYards, unit, { bare: true })) + '<span class="visually-hidden"> ' + esc(unitOf(unit).label) + '</span></span>' +
+          '<span class="flog-monthly__track" aria-hidden="true"><span class="flog-monthly__bar" style="height: ' + (share * 100).toFixed(1) + '%"></span></span>' +
+          '<span class="flog-monthly__name"><abbr title="' + esc(r.MonthName) + '">' + esc(r.MonthName.slice(0, 3)) + '</abbr></span>' +
+        '</li>';
+      }).join('') + '</ol>' +
+    '</section>';
+  }
+
+  // Go the Distance's milestone awards (usms.org/gothedistance): MM/DD or
+  // MM-DD as 'Nov 7' or 'January 10'
+  var MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function monthDay(md, long) {
+    var p = md.split(/[\/-]/).map(Number);
+    return (long ? MONTH_LONG : MONTH_SHORT)[p[0] - 1] + ' ' + p[1];
+  }
+
+  // One award: earned, with the day and where to order it, or the miles to
+  // go (Not reached, once its year's total is final)
+  function renderAward(a, y) {
+    var toGo = Math.max(0, a.miles * 1760 - y.totalYards) / 1760;
+    return '<li class="flog-award' + (a.earned ? ' is-earned' : '') + '">' +
+      icon(a.earned ? 'check-circle' : 'award', 'flog-award__icon') +
+      '<span class="flog-award__text">' +
+        '<strong class="flog-award__title">' + esc(a.title) + '</strong>' +
+        '<span class="flog-award__status">' + (a.earned
+          ? 'Reached ' + esc(monthDay(a.earnedDate))
+          : y.logging ? esc(distanceText(toGo, 'mi')) + ' miles to go' : 'Not reached') + '</span>' +
+        '<span class="flog-award__items">' + esc(a.items) + '</span>' +
+      '</span>' +
+      (a.earned ? '<a class="flog-btn flog-btn--primary flog-btn--small flog-award__order" href="' + esc(a.url) + '">Order on SwimOutlet<span class="visually-hidden">: ' + esc(y.year + ' ' + a.title) + '</span></a>' : '') +
+    '</li>';
+  }
+
+  // The awards card on Events (#awards): each year the swimmer can order
+  // awards for (getGtdAwards), newest first, then the program's dates and
+  // who to ask. Nothing when there's no year.
+  function renderAwards(view) {
+    var years = (view && view.years) || [];
+    if (!years.length) return '';
+    var thisYear = parseDate(today()).getFullYear();
+    var logBy = monthDay(view.logBy, true);
+    var askBy = monthDay(view.askBy, true);
+    var two = years.length > 1;
+    return '<section class="flog-card flog-awards" id="awards" aria-labelledby="flog-awards-title">' +
+      '<h2 class="flog-card__title" id="flog-awards-title">' + icon('award') + 'Go the Distance awards</h2>' +
+      '<p class="flog-awards__lead">Reach a milestone and you can order its award, a cap and other items, from SwimOutlet.</p>' +
+      years.map(function (y) {
+        var last = y.year < thisYear;
+        return '<div class="flog-awards__year">' +
+          (two ? '<h3 class="flog-awards__year-title">' + y.year + ' awards</h3>' : '') +
+          (last && y.logging ? '<p class="flog-awards__deadline">' + icon('calendar') + 'Log your last ' + y.year + ' swims by ' + esc(logBy) + ' to count them toward its awards.</p>' : '') +
+          (last && !y.logging ? '<p class="flog-awards__deadline flog-awards__deadline--closed">' + icon('check') + 'Your ' + y.year + ' total is final: ' + esc(distanceText(y.totalYards / 1760, 'mi')) + ' miles.</p>' : '') +
+          '<ul class="flog-awards__list">' + y.awards.map(function (a) { return renderAward(a, y); }).join('') + '</ul>' +
+        '</div>';
+      }).join('') +
+      '<div class="flog-awards__notes">' +
+        '<p>Go the Distance ends December 31. Log all of a year’s swims by ' + esc(logBy) + ' to order its awards.</p>' +
+        '<p>Questions? Send them by ' + esc(askBy) + ' for the year before: <a href="mailto:' + esc(view.contact.email) + '">' + esc(view.contact.email) + '</a> or <a href="tel:+1' + esc(view.contact.phone.replace(/\D/g, '')) + '">' + esc(view.contact.phone) + '</a>.</p>' +
+      '</div>' +
+    '</section>';
+  }
+
+  // view: getEvents; progress: getGtdProgress; yearYards: this year's
+  // swims; monthly: { rows, unit } when the swimmer is in Go the Distance;
+  // awards: getGtdAwards, or null
+  function renderEvents(view, progress, yearYards, monthly, awards) {
+    var current = view.current || [];
+    var list = current.concat(view.available || []);
     var past = view.past || [];
     var year = parseDate(today()).getFullYear();
-    var none = !list.some(function (e) { return e.SignedUp; });
+    var none = !current.length;
     var more = past.length - PAST_SHOWN;
+    function progressOf(e) {
+      return progress.filter(function (p) { return p.eventId === e.EventID; })[0] || null;
+    }
     return (none ? '<p class="flog-events__lead">You’re not signed up for a virtual event yet. Join one and swim it on your own schedule.</p>' : '') +
       '<div class="flog-errors" data-errors tabindex="-1" hidden></div>' +
-      '<ul class="flog-events">' + list.map(function (e) { return renderEvent(e, year); }).join('') + '</ul>' +
+      '<ul class="flog-events">' + list.map(function (e) {
+        return renderEvent(e, year, current.indexOf(e) >= 0, progressOf(e), yearYards, awards);
+      }).join('') + '</ul>' +
+      (monthly ? renderMonthlyProgress(monthly.rows, monthly.unit, year) : '') +
+      renderAwards(awards) +
       (past.length
         ? '<section class="flog-card flog-past" aria-labelledby="flog-past-title">' +
             '<h2 class="flog-card__title" id="flog-past-title">Past events</h2>' +
@@ -496,6 +604,51 @@
             (more > 0 ? '<p class="flog-past__more"><button type="button" class="flog-btn flog-btn--quiet flog-btn--small" data-past-show aria-expanded="false">Show ' + more + ' more</button></p>' : '') +
           '</section>'
         : '');
+  }
+
+  // The award line on Home's Go the Distance card (the legacy FLOG's awards
+  // graphic): the highest award earned, this year's or, in January, last
+  // year's, linked to the awards on Events; else the next award to reach.
+  // awards: getGtdAwards, or null; href: where it links (Events' Awards card
+  // by default; '#awards' on Events itself)
+  function renderAwardBadge(awards, href) {
+    var years = (awards && awards.years) || [];
+    if (!years.length) return '';
+    href = href || pageUrl('events') + '#awards';
+    for (var i = 0; i < years.length; i++) {
+      var earned = years[i].awards.filter(function (a) { return a.earned; });
+      if (earned.length) {
+        var top = earned[earned.length - 1];
+        var label = i ? 'Your ' + years[i].year + ' ' + top.title + ' is ready to order' : 'You’ve earned the ' + top.title;
+        return '<a class="flog-gtd__award" href="' + href + '">' + icon('award') + '<span>' + esc(label) + '. <span class="flog-gtd__award-cta">Order it</span></span></a>';
+      }
+    }
+    var next = years[0].awards.filter(function (a) { return !a.earned; })[0];
+    if (!next) return '';
+    var toGo = (next.miles * 1760 - years[0].totalYards) / 1760;
+    return '<p class="flog-gtd__next-award">' + icon('award') + '<span>Next award: ' + esc(next.title) + ', ' + esc(distanceText(toGo, 'mi')) + ' miles to go. <a href="' + href + '">See the awards</a></span></p>';
+  }
+
+  // Home's Go the Distance card (Bonfire's gtdProgress): how far toward the
+  // goal, the milestones, the award earned, and links to the months, the
+  // results and Events. awards: getGtdAwards, or null
+  function renderGtdCard(p, awards) {
+    var miles = p.totalYards / 1760;
+    var share = Math.min(1, p.totalYards / p.goalYards);
+    var milestones = milestoneText(p);
+    return '<section class="flog-card flog-gtd" aria-labelledby="flog-gtd-title">' +
+      '<h2 class="flog-card__title" id="flog-gtd-title">' + icon('flag') + esc(p.eventTitle) + '</h2>' +
+      '<p class="flog-gtd__share"><strong>' + Math.floor(share * 100) + '%</strong> of your goal</p>' +
+      '<p class="flog-event__progress"><strong>' + esc(distanceText(miles, 'mi')) + '</strong> of ' + number(p.goalRawDistance) + ' miles</p>' +
+      '<div class="flog-meter" role="img" aria-label="' + Math.round(share * 100) + '% of your goal"><span class="flog-meter__fill" style="width: ' + (share * 100).toFixed(1) + '%"></span></div>' +
+      (milestones ? '<p class="flog-event__milestone">' + icon('flag') + milestones + '</p>' : '') +
+      renderAwardBadge(awards) +
+      '<ul class="flog-gtd__links">' +
+        '<li><a href="' + pageUrl('events') + '#monthly-progress">Monthly progress</a></li>' +
+        '<li><a href="' + esc(p.eventResultsURL) + '">Event results</a></li>' +
+        '<li><a href="' + pageUrl('events') + '">All events</a></li>' +
+      '</ul>' +
+    '</section>';
   }
 
   // A set of choices that look like buttons (radio inputs underneath)
@@ -805,13 +958,18 @@
       showLoading(app);
       // Events can't stop the calendar: if they don't load, no nudge
       var events = api.getEvents().catch(function () { return null; });
-      Promise.all([api.getPreferences(), api.getTotals(today()), events]).then(function (r) {
+      var progress = api.getGtdProgress().catch(function () { return []; });
+      var awards = api.getGtdAwards().catch(function () { return null; });
+      Promise.all([api.getPreferences(), api.getTotals(today()), events, progress, awards]).then(function (r) {
         prefs = r[0];
         if (['week', 'month'].indexOf(view) < 0) view = prefs.UserDefaultView || 'week';
         var lifetime = r[1].lifetime;
         var firstTime = !lifetime.NumSessions && !(lifetime.Other && lifetime.Other.NumSessions);
-        // Not in a virtual event: a nudge toward Events
-        var notIn = r[2] && !r[2].events.some(function (e) { return e.SignedUp; });
+        // Not in a virtual event: a nudge toward Events, above the calendar.
+        // In Go the Distance: its card, under the calendar (since 2026-12-04)
+        var notIn = r[2] && !r[2].current.length;
+        var gtd = r[2] && r[2].current.filter(function (e) { return e.Series === 'gtd'; })[0];
+        var gtdProgress = gtd && r[3].filter(function (p) { return p.eventId === gtd.EventID; })[0];
         done(app,
           (flash ? '<p class="flog-flash" role="status">' + icon('check-circle') + esc(flash) + '</p>' : '') +
           (firstTime ? renderMessage('Welcome to your Fitness Log', 'Log each workout to see your weeks, months and totals add up. It only takes a few seconds after practice.', '<a class="flog-btn flog-btn--primary" href="' + pageUrl('log-swim') + '">' + icon('plus') + 'Log your first activity</a>') : '') +
@@ -830,7 +988,8 @@
             '</div>' +
           '</div>' +
           '<p class="flog-summary" data-summary></p>' +
-          '<div class="flog-body" data-body></div>');
+          '<div class="flog-body" data-body></div>' +
+          (gtdProgress ? renderGtdCard(gtdProgress, r[4]) : ''));
         app.querySelector('.flog-toolbar').addEventListener('click', onToolbar);
         app.querySelector('[data-body]').addEventListener('click', onBody);
         draw();
@@ -1115,18 +1274,28 @@
   // Events: the virtual events, signed up, removed or neither. Signing up
   // here is the mockup's; in production it's the event's registration.
   function events() {
+    // The events, their progress, this year's swims and, in Go the
+    // Distance, its months (in the Totals default unit)
+    function fetchAll() {
+      var awards = api.getGtdAwards().catch(function () { return null; });
+      return Promise.all([api.getEvents(), api.getGtdProgress(), api.getTotals(today()), api.getPreferences(), awards]).then(function (r) {
+        var gtd = r[0].current.filter(function (e) { return e.Series === 'gtd'; })[0];
+        var months = gtd ? api.getMonthlyProgress(gtd.EventID).catch(function () { return null; }) : null;
+        return Promise.resolve(months).then(function (rows) {
+          return { view: r[0], progress: r[1], yearYards: r[2].year.TotalYards, monthly: rows ? { rows: rows, unit: r[3].UserDefaultDistance } : null, awards: r[4] };
+        });
+      });
+    }
     function load() {
       showLoading(app);
-      api.getEvents().then(draw, function () { showError(app, load); });
+      fetchAll().then(draw, function () { showError(app, load); });
     }
-    function draw(view) {
-      done(app, renderEvents(view));
+    function draw(d) {
+      done(app, renderEvents(d.view, d.progress, d.yearYards, d.monthly, d.awards));
     }
     function save(id, value, flash) {
-      api.saveEvent(id, value).then(function () {
-        return api.getEvents();
-      }).then(function (view) {
-        draw(view);
+      api.saveEvent(id, value).then(fetchAll).then(function (d) {
+        draw(d);
         var title = app.querySelector('[data-event-card="' + id + '"] .flog-card__title');
         title.setAttribute('tabindex', '-1');
         title.insertAdjacentHTML('afterend', '<p class="flog-flash" role="status">' + icon('check-circle') + esc(flash) + '</p>');
@@ -1173,8 +1342,8 @@
       var form = e.target.closest('[data-event-form]');
       if (!form) return;
       e.preventDefault();
-      var goal = Number(form.elements.GoalMiles.value);
-      save(form.getAttribute('data-event-form'), { SignedUp: true, GoalMiles: goal }, (form.hasAttribute('data-reenter') ? 'You’re back in.' : 'You’re signed up.') + ' Every swim you log this year counts.');
+      var goal = Number(form.elements.GoalRawDistance.value);
+      save(form.getAttribute('data-event-form'), { SignedUp: true, GoalRawDistance: goal }, (form.hasAttribute('data-reenter') ? 'You’re back in.' : 'You’re signed up.') + ' Every swim you log this year counts.');
     });
     load();
   }

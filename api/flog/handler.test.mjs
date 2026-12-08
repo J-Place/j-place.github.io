@@ -142,36 +142,122 @@ test('totals: swims, and other workouts apart', async () => {
   assert.deepEqual(t.month, { NumSessions: 2, TotalMinutes: 95, TotalYards: 4760, Other: { NumSessions: 1, TotalMinutes: 70 } });
 });
 
-test('events: this year’s events with the swimmer’s place in each, then past years', async () => {
+test('events: Bonfire’s shape, current and available, then past years', async () => {
   const call = api();
-  const { events, past } = await (await call('GET', '/api/flog/events')).json();
-  assert.deepEqual(events.map(e => e.EventID), ['gtd', 'nile', 'atlantic', 'world', 'vc']);
-  assert.deepEqual(events[0], { EventID: 'gtd', Name: 'Go the Distance', SignedUp: true, Removed: false, GoalMiles: 300, YearYards: 4760 });
-  assert.deepEqual(events[1], { EventID: 'nile', Name: 'Swim the Nile', SignedUp: false, Removed: false, GoalMiles: 4132, YearYards: 4760 });
-  assert.deepEqual(events[4], { EventID: 'vc', Name: 'Virtual Championships', SignedUp: false, Removed: false });
-  // Newest first, then in the events' order
-  assert.deepEqual(past.map(p => p.EventID + p.Year), ['gtd2025', 'vc2025', 'gtd2024']);
-  assert.equal(past[0].Name, 'Go the Distance');
+  const { current, available, past } = await (await call('GET', '/api/flog/events')).json();
+  assert.deepEqual(current, [
+    { EventID: 26, EventTitle: '2026 Go The Distance', EventResultsURL: 'https://www.usms.org/events/fitness-events', GoalRawDistance: 300, GoalUnit: 'mi', Series: 'gtd' }
+  ]);
+  assert.deepEqual(available.map(e => e.EventID), [126, 226, 326, 426]);
+  assert.deepEqual(available[0], { EventID: 126, EventTitle: '2026 Swim the Nile', EventResultsURL: 'https://www.usms.org/events/fitness-events', GoalRawDistance: 4132, GoalUnit: 'mi', Series: 'nile', Removed: false });
+  assert.deepEqual([available[3].GoalRawDistance, available[3].GoalUnit], [null, null]);
+  // Newest first, then in the events' order; a distance event's result in yards
+  assert.deepEqual(past.map(p => p.EventID), [25, 425, 24]);
+  assert.equal(past[0].EventTitle, '2025 Go The Distance');
+  assert.equal(past[0].TotalYards, 507056);
+  assert.equal(past[1].TotalYards, undefined);
 });
 
 test('events: sign up, remove yourself, re-enter', async () => {
   const call = api();
-  const nile = await call('PUT', '/api/flog/events/nile', { body: { SignedUp: true } });
-  assert.equal((await nile.json()).SignedUp, true);
-  assert.equal((await call('PUT', '/api/flog/events/gtd', { body: { SignedUp: true, GoalMiles: 0 } })).status, 400);
-  assert.equal((await call('PUT', '/api/flog/events/nope', { body: { SignedUp: true } })).status, 404);
+  const nile = await call('PUT', '/api/flog/events/126', { body: { SignedUp: true } });
+  assert.equal((await nile.json()).EventID, 126);
+  assert.equal((await call('PUT', '/api/flog/events/26', { body: { SignedUp: true, GoalRawDistance: 0 } })).status, 400);
+  assert.equal((await call('PUT', '/api/flog/events/25', { body: { SignedUp: true } })).status, 404);
+  assert.equal((await call('PUT', '/api/flog/events/gtd', { body: { SignedUp: true } })).status, 404);
   // Removed keeps the goal, so Re-enter can offer it
-  const left = await (await call('PUT', '/api/flog/events/gtd', { body: { SignedUp: false } })).json();
-  assert.deepEqual(left, { EventID: 'gtd', Name: 'Go the Distance', SignedUp: false, Removed: true, GoalMiles: 300, YearYards: 4760 });
-  const back = await (await call('PUT', '/api/flog/events/gtd', { body: { SignedUp: true, GoalMiles: 320 } })).json();
-  assert.deepEqual([back.SignedUp, back.Removed, back.GoalMiles], [true, false, 320]);
+  const left = await (await call('PUT', '/api/flog/events/26', { body: { SignedUp: false } })).json();
+  assert.deepEqual([left.Removed, left.GoalRawDistance], [true, 300]);
+  // A goal from USMS's list can have a fraction
+  await call('PUT', '/api/flog/events/26', { body: { SignedUp: true, GoalRawDistance: 365.25 } });
+  const view = await (await call('GET', '/api/flog/events')).json();
+  assert.deepEqual(view.current.map(e => [e.EventID, e.GoalRawDistance]), [[26, 365.25], [126, 4132]]);
   // Never in: not removed
-  const vc = await (await call('PUT', '/api/flog/events/vc', { body: { SignedUp: false } })).json();
+  const vc = await (await call('PUT', '/api/flog/events/426', { body: { SignedUp: false } })).json();
   assert.equal(vc.Removed, false);
   // Another swimmer, with no sign-ups or past events in the seed
   const none = await (await call('GET', '/api/flog/events', { swimmer: 'SHARK' })).json();
-  assert.equal(none.events.every(e => !e.SignedUp), true);
-  assert.deepEqual(none.past, []);
+  assert.deepEqual([none.current, none.past], [[], []]);
+  assert.equal(none.available.length, 5);
+});
+
+test('gtd-awards: this year’s milestone awards, and last year’s until January 15', async () => {
+  const awardsOn = async (today, steps = async () => {}, swimmer = 'KT2JH') => {
+    const call = api({ today: () => today });
+    await steps(call);
+    return (await call('GET', '/api/flog/gtd-awards', { swimmer })).json();
+  };
+  const fifty = date => swim({ Date: date, RawDistance: 50, RawDistanceUnit: 'mi', RawDistanceCourse: 'OW' });
+
+  // November: this year only, nothing earned yet
+  let view = await awardsOn(TODAY);
+  assert.deepEqual(view.years.map(y => [y.year, y.eventId, y.logging]), [[2026, 26, true]]);
+  assert.deepEqual(view.years[0].awards[0], {
+    miles: 50, title: '50-mile award', items: '50-mile cap and other items',
+    url: 'https://www.usms.org/gothedistance', earned: false, earnedDate: null
+  });
+  assert.deepEqual([view.logBy, view.askBy, view.contact.email], ['01-10', '01-15', 'events@usmastersswimming.org']);
+
+  // 50 miles today earns the 50-mile award, on today's date
+  view = await awardsOn(TODAY, call => call('POST', '/api/flog/entries', { body: fifty(TODAY) }));
+  assert.deepEqual(view.years[0].awards.map(a => [a.miles, a.earned, a.earnedDate]),
+    [[50, true, '11/07'], [100, false, null], [250, false, null], [500, false, null]]);
+
+  // January 5: both years, last year's still logging, and a December swim
+  // logged now counts toward it
+  view = await awardsOn('2027-01-05', call => call('POST', '/api/flog/entries', { body: fifty('2026-12-20') }));
+  assert.deepEqual(view.years.map(y => [y.year, y.logging]), [[2027, true], [2026, true]]);
+  assert.deepEqual(view.years[1].awards[0].earnedDate, '12/20');
+  assert.equal(view.years[0].awards[0].earned, false);
+
+  // January 12: last year's still shows, no longer logging
+  view = await awardsOn('2027-01-12');
+  assert.deepEqual(view.years.map(y => [y.year, y.logging]), [[2027, true], [2026, false]]);
+
+  // January 16: this year's only
+  view = await awardsOn('2027-01-16');
+  assert.deepEqual(view.years.map(y => y.year), [2027]);
+
+  // Out of Go the Distance now, but in it last year (a past event): last
+  // year's in January; not in it either year: none
+  const out = call => call('PUT', '/api/flog/events/27', { body: { SignedUp: false } });
+  assert.deepEqual((await awardsOn('2026-01-08', call => call('PUT', '/api/flog/events/26', { body: { SignedUp: false } }))).years.map(y => y.year), [2025]);
+  assert.deepEqual((await awardsOn('2027-01-08', out)).years, []);
+  assert.deepEqual((await awardsOn(TODAY, async () => {}, 'SHARK')).years, []);
+});
+
+test('gtd-progress: this year’s swims against the goal, and the milestones', async () => {
+  const call = api();
+  let [gtd] = await (await call('GET', '/api/flog/gtd-progress')).json();
+  assert.deepEqual(gtd, {
+    eventId: 26, eventTitle: '2026 Go The Distance', eventResultsURL: 'https://www.usms.org/events/fitness-events',
+    totalYards: 4760, goalYards: 528000, goalRawDistance: 300, goalUnit: 'mi',
+    latestMilestone: null, nextMilestone: { title: '50 Miles', distanceYards: 88000 }
+  });
+  // 50 miles of open water today passes the first milestone
+  await call('POST', '/api/flog/entries', { body: swim({ Date: TODAY, RawDistance: 50, RawDistanceUnit: 'mi', RawDistanceCourse: 'OW' }) });
+  // Other activities don't count
+  await call('POST', '/api/flog/entries', { body: { Date: TODAY, ActivityType: 3, RawDistance: 10, RawDistanceUnit: 'mi', DurationMinutes: 90 } });
+  [gtd] = await (await call('GET', '/api/flog/gtd-progress')).json();
+  assert.equal(gtd.totalYards, 92760);
+  assert.deepEqual(gtd.latestMilestone, { title: '50 Miles', date: '11/07' });
+  assert.deepEqual(gtd.nextMilestone, { title: '100 Miles', distanceYards: 176000 });
+  // A challenge, and a goal off USMS's list is a milestone too
+  await call('PUT', '/api/flog/events/26', { body: { SignedUp: true, GoalRawDistance: 75 } });
+  await call('PUT', '/api/flog/events/226', { body: { SignedUp: true } });
+  const rows = await (await call('GET', '/api/flog/gtd-progress')).json();
+  assert.deepEqual(rows.map(r => [r.eventId, r.nextMilestone.title]), [[26, '75 Miles'], [226, '100 Miles']]);
+  assert.deepEqual(await (await call('GET', '/api/flog/gtd-progress', { swimmer: 'SHARK' })).json(), []);
+});
+
+test('monthly-progress: twelve months of this year’s swims', async () => {
+  const call = api();
+  const rows = await (await call('GET', '/api/flog/monthly-progress?eventId=26')).json();
+  assert.equal(rows.length, 12);
+  assert.deepEqual(rows[0], { Month: 1, MonthName: 'January', TotalYards: 0 });
+  assert.deepEqual(rows[10], { Month: 11, MonthName: 'November', TotalYards: 4760 });
+  assert.equal((await call('GET', '/api/flog/monthly-progress?eventId=426')).status, 400);
+  assert.equal((await call('GET', '/api/flog/monthly-progress')).status, 400);
 });
 
 test('each visitor has their own copy, and reset brings back the seed', async () => {

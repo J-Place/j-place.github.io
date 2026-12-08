@@ -953,6 +953,350 @@
   margin-top: var(--flog-space-3) !important;
 }
 
+/* A distance event's milestones: the latest reached, and the next */
+.flog-event__milestone {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--flog-space-2);
+  margin-top: var(--flog-space-3) !important;
+  font-size: var(--flog-text-sm);
+}
+
+.flog-event__milestone .flog-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--flog-gold);
+}
+
+/* A past event's name links to its results */
+a.flog-past__name {
+  color: var(--flog-primary);
+}
+
+/* Go the Distance by month (since 2026-11-30): a bar a month, each with its
+   distance above and the month below. Phones get narrow bars, all twelve
+   on one row. */
+.flog-monthly {
+  max-width: 960px;
+  margin-top: var(--flog-space-5);
+}
+
+.flog-monthly__total {
+  margin-bottom: var(--flog-space-4) !important;
+  color: var(--flog-muted-text);
+}
+
+.flog-monthly__total strong {
+  color: var(--flog-secondary);
+  font-size: var(--flog-text-xl);
+}
+
+.flog-monthly__bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--flog-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flog-monthly__month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--flog-space-1);
+  min-width: 0;
+}
+
+.flog-monthly__value {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--flog-muted-text);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.flog-monthly__track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 140px;
+  border-radius: var(--flog-radius-inner) var(--flog-radius-inner) 0 0;
+  background: var(--flog-track);
+}
+
+.flog-monthly__bar {
+  display: block;
+  width: 100%;
+  border-radius: var(--flog-radius-inner) var(--flog-radius-inner) 0 0;
+  background: var(--flog-primary);
+}
+
+.flog-monthly__name {
+  font-size: var(--flog-label);
+}
+
+.flog-monthly__name abbr {
+  text-decoration: none;
+}
+
+@media (min-width: 768px) {
+  .flog-monthly__bars {
+    gap: var(--flog-space-2);
+  }
+
+  .flog-monthly__value {
+    font-size: var(--flog-label);
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+
+  .flog-monthly__track {
+    height: 180px;
+  }
+}
+
+/* Home's Go the Distance card (since 2026-11-30), under the calendar
+   (since 2026-12-04; it was above) */
+.flog-gtd {
+  max-width: 640px;
+  margin-top: var(--flog-space-5) !important;
+  border-top: 4px solid var(--flog-primary);
+}
+
+.flog .flog-gtd .flog-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--flog-space-2);
+}
+
+.flog-gtd .flog-card__title .flog-icon {
+  color: var(--flog-gold);
+}
+
+.flog-gtd__share {
+  margin: 0 !important;
+  color: var(--flog-muted-text);
+}
+
+.flog-gtd__share strong {
+  color: var(--flog-primary);
+  font-size: var(--flog-text-xxl);
+}
+
+.flog-gtd__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--flog-space-2) var(--flog-space-5);
+  margin: var(--flog-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--flog-text-sm);
+}
+
+.flog-gtd__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--flog-tap);
+  color: var(--flog-primary);
+  font-weight: 700;
+}
+
+/* Home's award line (since 2026-12-04), the legacy FLOG's awards graphic:
+   the award earned, linked to Events' awards, or the next one to reach */
+a.flog-gtd__award,
+.flog-gtd__next-award {
+  display: flex;
+  align-items: center;
+  gap: var(--flog-space-3);
+  margin-top: var(--flog-space-4) !important;
+  padding: var(--flog-space-3) var(--flog-space-4);
+  border-radius: var(--flog-radius);
+  background: var(--flog-light-blue);
+  font-size: var(--flog-text-sm);
+}
+
+a.flog-gtd__award {
+  min-height: var(--flog-tap);
+  color: var(--flog-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+a.flog-gtd__award:hover .flog-gtd__award-cta,
+a.flog-gtd__award:focus-visible .flog-gtd__award-cta {
+  text-decoration: underline;
+}
+
+a.flog-gtd__award:focus-visible {
+  outline: none;
+  box-shadow: var(--flog-focus);
+}
+
+.flog-gtd__award-cta,
+.flog-gtd__next-award a {
+  color: var(--flog-primary);
+  font-weight: 700;
+}
+
+a.flog-gtd__award .flog-icon,
+.flog-gtd__next-award .flog-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--flog-secondary);
+}
+
+/* Go the Distance's milestone awards on Events (since 2026-12-04), under
+   Monthly progress: each award, earned with Order on SwimOutlet, or the
+   miles to go; then the program's dates and who to ask */
+.flog-awards {
+  max-width: 960px;
+  margin-top: var(--flog-space-5);
+}
+
+.flog .flog-awards .flog-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--flog-space-2);
+}
+
+.flog-awards .flog-card__title .flog-icon {
+  color: var(--flog-gold);
+}
+
+.flog-awards__lead {
+  margin-bottom: var(--flog-space-4) !important;
+  color: var(--flog-muted-text);
+}
+
+.flog-awards__year + .flog-awards__year {
+  margin-top: var(--flog-space-5);
+}
+
+.flog .flog-awards__year-title {
+  margin: 0 0 var(--flog-space-3);
+  color: var(--flog-secondary);
+  font-size: var(--flog-text-lg);
+}
+
+.flog .flog-awards__deadline {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--flog-space-2);
+  margin-bottom: var(--flog-space-3) !important;
+  padding: var(--flog-space-3) var(--flog-space-4);
+  border-radius: var(--flog-radius);
+  background: var(--flog-light-blue);
+  font-size: var(--flog-text-sm);
+  font-weight: 700;
+}
+
+.flog .flog-awards__deadline--closed {
+  background: var(--flog-muted);
+  font-weight: 400;
+}
+
+.flog-awards__deadline .flog-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.flog-awards__list {
+  display: grid;
+  gap: var(--flog-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flog-award {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--flog-space-2) var(--flog-space-3);
+  align-items: start;
+  padding: var(--flog-space-3) var(--flog-space-4);
+  border: 1px solid var(--flog-border);
+  border-radius: var(--flog-radius);
+  color: var(--flog-muted-text);
+}
+
+.flog-award.is-earned {
+  border-color: var(--flog-primary);
+  color: var(--flog-ink);
+}
+
+.flog-award__icon.flog-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--flog-control-border-hover);
+}
+
+.flog-award.is-earned .flog-award__icon.flog-icon {
+  color: var(--flog-primary);
+}
+
+.flog-award__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--flog-text-sm);
+}
+
+.flog-award__title {
+  font-size: var(--flog-text);
+}
+
+.flog-award.is-earned .flog-award__title {
+  color: var(--flog-secondary);
+}
+
+.flog-award__order {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.flog-awards__notes {
+  margin-top: var(--flog-space-4);
+  color: var(--flog-muted-text);
+  font-size: var(--flog-text-sm);
+}
+
+.flog-awards__notes p {
+  margin: 0 0 var(--flog-space-2) !important;
+}
+
+.flog-awards__notes a {
+  color: var(--flog-primary);
+}
+
+.flog-awards__notes a[href^="tel:"] {
+  white-space: nowrap;
+}
+
+/* Two awards across on tablets, with the order button beside the text */
+@media (min-width: 768px) {
+  .flog-awards__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .flog-award {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+  }
+
+  .flog-award__order {
+    grid-column: auto;
+  }
+}
+
 /* The calendar's nudge toward Events, for a member in neither event */
 .flog-nudge {
   display: flex;

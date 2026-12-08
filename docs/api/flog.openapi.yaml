@@ -2,19 +2,18 @@ openapi: 3.1.0
 info:
   title: USMS Fitness Log (FLOG) API
   version: 0.1.0
-  summary: A member's logged workouts (swims and other activities), their totals, their virtual events and their Fitness Log preferences.
+  summary: A member's logged workouts (swims and other activities), their totals, their virtual events and their progress in them, and their Fitness Log preferences.
   description: |
     The data behind the new Fitness Log: the FLOG pages read and write it,
     and so can other tools that log a swim (Training Tools, the Workout
     Generator).
 
-    **Status: working mockup, and our proposal for the real one.** Today's
-    FLOG is PHP pages with no API. This contract is served with synthetic
-    data by `netlify/functions/flog.mjs` (the prototype site and every
-    snapshot) and by the local dev server (`.eleventy.js`), both running
-    `api/flog/handler.mjs`. Bonfire may build the new FLOG's API
-    differently; the field names are the Fitness Log's own (`FlogModel.cs`),
-    so each call maps onto the existing tables.
+    **Status: mockup only, not a proposal.** It exists so the prototype
+    pages work. Bonfire builds the new FLOG and its own API. This contract
+    is served with synthetic data by `netlify/functions/flog.mjs` (the
+    prototype site and every snapshot) and by the local dev server
+    (`.eleventy.js`), both running `api/flog/handler.mjs`. The field names
+    are the Fitness Log's own (`FlogModel.cs`).
 
     ## Who's asking
 
@@ -171,38 +170,40 @@ paths:
   /events:
     get:
       operationId: getEvents
-      summary: This year's virtual events, the swimmer's place in each, and past years' results
-      description: Go the Distance (a yearly goal in miles the swimmer sets; this year's swims up to today count toward it, as YearYards), three yearly distance challenges with a fixed goal (Swim the Nile, Swim the Atlantic, Swim Around the World; their miles are placeholders) and the Virtual Championships. Then past years' results, newest first.
+      summary: This year's virtual events, the ones the swimmer is in and the rest, then past years'
+      description: "Bonfire's shape (FLOG-MOCKUP-PRIMER.md): current, available and past. Go the Distance (a yearly goal in miles the swimmer sets), three yearly distance challenges with a fixed goal (Swim the Nile, Swim the Atlantic, Swim Around the World; their miles are placeholders) and the Virtual Championships. Past years' are newest first. EventIDs are the mockup's: one a year, the year's last two digits plus 100 for each series after Go the Distance (2026: 26, 126, 226, 326, 426)."
       parameters:
         - $ref: '#/components/parameters/Empty'
       responses:
         '200':
-          description: This year's events, then past results.
+          description: This year's events, then past ones.
           content:
             application/json:
               schema:
                 type: object
-                required: [events, past]
+                required: [current, available, past]
                 properties:
-                  events:
+                  current:
+                    type: array
+                    items: { $ref: '#/components/schemas/Event' }
+                  available:
                     type: array
                     items: { $ref: '#/components/schemas/Event' }
                   past:
                     type: array
-                    items: { $ref: '#/components/schemas/PastEvent' }
+                    items: { $ref: '#/components/schemas/Event' }
               example:
-                events:
-                  - { EventID: gtd, Name: Go the Distance, SignedUp: true, Removed: false, GoalMiles: 400, YearYards: 609674 }
-                  - { EventID: nile, Name: Swim the Nile, SignedUp: false, Removed: false, GoalMiles: 4132, YearYards: 609674 }
-                  - { EventID: atlantic, Name: Swim the Atlantic, SignedUp: false, Removed: false, GoalMiles: 3000, YearYards: 609674 }
-                  - { EventID: world, Name: Swim Around the World, SignedUp: false, Removed: false, GoalMiles: 24901, YearYards: 609674 }
-                  - { EventID: vc, Name: Virtual Championships, SignedUp: false, Removed: true }
+                current:
+                  - { EventID: 26, EventTitle: 2026 Go The Distance, EventResultsURL: 'https://www.usms.org/events/fitness-events', GoalRawDistance: 400, GoalUnit: mi, Series: gtd }
+                available:
+                  - { EventID: 126, EventTitle: 2026 Swim the Nile, EventResultsURL: 'https://www.usms.org/events/fitness-events', GoalRawDistance: 4132, GoalUnit: mi, Series: nile, Removed: false }
+                  - { EventID: 426, EventTitle: 2026 Virtual Championships, EventResultsURL: 'https://www.usms.org/events/fitness-events', GoalRawDistance: null, GoalUnit: null, Series: vc, Removed: true }
                 past:
-                  - { EventID: gtd, Name: Go the Distance, Year: 2025, GoalMiles: 400, Miles: 431.6 }
-                  - { EventID: vc, Name: Virtual Championships, Year: 2025 }
+                  - { EventID: 25, EventTitle: 2025 Go The Distance, EventResultsURL: 'https://www.usms.org/events/fitness-events', GoalRawDistance: 400, GoalUnit: mi, Series: gtd, TotalYards: 759616 }
+                  - { EventID: 425, EventTitle: 2025 Virtual Championships, EventResultsURL: 'https://www.usms.org/events/fitness-events', GoalRawDistance: null, GoalUnit: null, Series: vc }
   /events/{EventID}:
     parameters:
-      - { name: EventID, in: path, required: true, schema: { type: string, enum: [gtd, nile, atlantic, world, vc] } }
+      - { name: EventID, in: path, required: true, schema: { type: integer }, description: One of this year's events. }
       - $ref: '#/components/parameters/Empty'
     put:
       operationId: updateEvent
@@ -217,15 +218,93 @@ paths:
               required: [SignedUp]
               properties:
                 SignedUp: { type: boolean }
-                GoalMiles: { type: integer, minimum: 1, maximum: 5000, description: "Go the Distance's goal; required to sign up for it." }
+                GoalRawDistance: { type: number, minimum: 1, maximum: 5000, description: "Go the Distance's goal, in miles; required to sign up for it. A fraction is fine (365.25 is one of USMS's milestones)." }
       responses:
         '200':
-          description: The event, as now.
+          description: The event, as now (current or available).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Event' }
         '400': { $ref: '#/components/responses/Problems' }
         '404': { $ref: '#/components/responses/Problems' }
+  /gtd-progress:
+    get:
+      operationId: getGtdProgress
+      summary: Progress in each distance event the swimmer is in
+      description: "Bonfire's gtdProgress, in its own camelCase names: one row per distance event the swimmer is in (Go the Distance, and the challenges too). This year's swims up to today, against the goal. Milestones are USMS's list (50, 100, 150, 200, 250, 300, 365.25, 400, 500, 750, 1000, 1250 and 1500 miles) plus the goal itself; latestMilestone.date is the day the running total reached it."
+      parameters:
+        - $ref: '#/components/parameters/Empty'
+      responses:
+        '200':
+          description: One row per distance event the swimmer is in; empty when none.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/GtdProgress' }
+              example:
+                - eventId: 26
+                  eventTitle: 2026 Go The Distance
+                  eventResultsURL: 'https://www.usms.org/events/fitness-events'
+                  totalYards: 634374
+                  goalYards: 704000
+                  goalRawDistance: 400
+                  goalUnit: mi
+                  latestMilestone: { title: 300 Miles, date: '10/15' }
+                  nextMilestone: { title: 365.25 Miles, distanceYards: 642840 }
+  /gtd-awards:
+    get:
+      operationId: getGtdAwards
+      summary: Go the Distance's milestone awards the swimmer can buy
+      description: "Not in the primer (the mockup's own shape). USMS's milestone awards (50, 100, 250 and 500 miles; usms.org/gothedistance), sold through SwimOutlet. One row per year the swimmer can buy awards for: this year's when they're in Go the Distance, and last year's too from January 1 to 15 when they were in it then. A year's swims must be logged by January 10 (logBy) to buy its awards, so last year's row has logging true until then. Questions go to contact by January 15 (askBy). Each url is a placeholder (the program page) until USMS gives SwimOutlet's page for each award."
+      parameters:
+        - $ref: '#/components/parameters/Empty'
+      responses:
+        '200':
+          description: The years, newest first; years is empty when the swimmer is in Go the Distance in neither.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GtdAwards' }
+              example:
+                years:
+                  - year: 2026
+                    eventId: 26
+                    totalYards: 634374
+                    logging: true
+                    awards:
+                      - { miles: 50, title: 50-mile award, items: 50-mile cap and other items, url: 'https://www.usms.org/gothedistance', earned: true, earnedDate: '02/11' }
+                      - { miles: 500, title: 500-mile award, items: 500-mile cap and other items, url: 'https://www.usms.org/gothedistance', earned: false, earnedDate: null }
+                logBy: '01-10'
+                askBy: '01-15'
+                contact: { email: events@usmastersswimming.org, phone: 941-256-8767 }
+  /monthly-progress:
+    get:
+      operationId: getMonthlyProgress
+      summary: This year's swims by month
+      description: "Bonfire's monthlyProgress: always twelve rows, 0 for a month with no swims. Every distance event counts the same swims."
+      parameters:
+        - { name: eventId, in: query, required: true, schema: { type: integer }, description: One of this year's distance events. }
+        - $ref: '#/components/parameters/Empty'
+      responses:
+        '200':
+          description: January to December.
+          content:
+            application/json:
+              schema:
+                type: array
+                minItems: 12
+                maxItems: 12
+                items:
+                  type: object
+                  required: [Month, MonthName, TotalYards]
+                  properties:
+                    Month: { type: integer, minimum: 1, maximum: 12 }
+                    MonthName: { type: string }
+                    TotalYards: { type: number }
+              example:
+                - { Month: 1, MonthName: January, TotalYards: 68904 }
+                - { Month: 2, MonthName: February, TotalYards: 36098 }
+        '400': { $ref: '#/components/responses/Problems' }
   /preferences:
     parameters:
       - $ref: '#/components/parameters/Empty'
@@ -257,7 +336,7 @@ paths:
     post:
       operationId: reset
       summary: Back to the sample data (mockup only)
-      description: Deletes this visitor's copy for this swimmer; the next call starts again from the sample data. Not part of the proposal for production.
+      description: Deletes this visitor's copy for this swimmer; the next call starts again from the sample data.
       parameters:
         - $ref: '#/components/parameters/Empty'
       responses:
@@ -381,23 +460,72 @@ components:
             TotalMinutes: { type: integer }
     Event:
       type: object
-      required: [EventID, SignedUp]
+      required: [EventID, EventTitle, EventResultsURL, GoalRawDistance, GoalUnit, Series]
+      description: "Bonfire's event fields, plus Series, Removed and TotalYards (the mockup's additions)."
       properties:
-        EventID: { type: string, enum: [gtd, nile, atlantic, world, vc], description: 'gtd: Go the Distance; nile, atlantic, world: the yearly distance challenges; vc: the Virtual Championships.' }
-        Name: { type: string }
-        SignedUp: { type: boolean }
-        Removed: { type: boolean, description: 'They were in and removed themselves: the page offers Re-enter.' }
-        GoalMiles: { type: [integer, 'null'], description: "Distance events only: Go the Distance's goal (null if never set), or a challenge's fixed miles." }
-        YearYards: { type: number, description: "Distance events only: this year's swims, up to today." }
-    PastEvent:
+        EventID: { type: integer }
+        EventTitle: { type: string, example: 2026 Go The Distance }
+        EventResultsURL: { type: string, format: uri }
+        GoalRawDistance: { type: [number, 'null'], description: "Go the Distance's goal (null if never set) or a challenge's fixed distance; null for the Virtual Championships." }
+        GoalUnit: { type: [string, 'null'], enum: [mi, null] }
+        Series: { type: string, enum: [gtd, nile, atlantic, world, vc], description: "The mockup's: which event it is, whatever the year." }
+        Removed: { type: boolean, description: "Available events only: they were in and removed themselves, so the page offers Re-enter." }
+        TotalYards: { type: number, description: "Past distance events only: the year's swims (the result)." }
+    GtdProgress:
       type: object
-      required: [EventID, Name, Year]
+      required: [eventId, eventTitle, eventResultsURL, totalYards, goalYards, goalRawDistance, goalUnit, latestMilestone, nextMilestone]
       properties:
-        EventID: { type: string, enum: [gtd, nile, atlantic, world, vc] }
-        Name: { type: string }
-        Year: { type: integer }
-        GoalMiles: { type: integer, description: 'Distance events only.' }
-        Miles: { type: number, description: "Distance events only: the year's swims." }
+        eventId: { type: integer }
+        eventTitle: { type: string }
+        eventResultsURL: { type: string, format: uri }
+        totalYards: { type: number }
+        goalYards: { type: number }
+        goalRawDistance: { type: number }
+        goalUnit: { type: string, enum: [mi] }
+        latestMilestone:
+          type: [object, 'null']
+          properties:
+            title: { type: string, example: 300 Miles }
+            date: { type: string, example: '10/15', description: MM/DD }
+        nextMilestone:
+          type: [object, 'null']
+          properties:
+            title: { type: string }
+            distanceYards: { type: number }
+    GtdAwards:
+      type: object
+      required: [years, logBy, askBy, contact]
+      properties:
+        years:
+          type: array
+          items:
+            type: object
+            required: [year, eventId, totalYards, logging, awards]
+            properties:
+              year: { type: integer }
+              eventId: { type: integer, description: That year's Go the Distance. }
+              totalYards: { type: number, description: That year's swims up to today. }
+              logging: { type: boolean, description: "That year's swims still count toward its awards: always this year, last year's until logBy." }
+              awards:
+                type: array
+                items:
+                  type: object
+                  required: [miles, title, items, url, earned, earnedDate]
+                  properties:
+                    miles: { type: number, enum: [50, 100, 250, 500] }
+                    title: { type: string, example: 50-mile award }
+                    items: { type: string, example: 50-mile cap and other items }
+                    url: { type: string, format: uri, description: Where to buy it (a placeholder for now). }
+                    earned: { type: boolean }
+                    earnedDate: { type: [string, 'null'], example: '02/11', description: MM/DD, the day the running total reached it. }
+        logBy: { type: string, example: '01-10', description: "MM-DD: the next year's day a year's swims must be logged by." }
+        askBy: { type: string, example: '01-15', description: "MM-DD: the next year's day questions about a year must be in by." }
+        contact:
+          type: object
+          required: [email, phone]
+          properties:
+            email: { type: string, format: email }
+            phone: { type: string }
     Totals:
       type: object
       required: [month, year, lifetime, firstLogDate]

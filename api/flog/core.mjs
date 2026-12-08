@@ -45,22 +45,35 @@ export const ACTIVITIES = [
 const activityOf = id => ACTIVITIES.find(a => a.id === id);
 export const isSwim = e => (e.ActivityType == null ? SWIMMING : e.ActivityType) === SWIMMING;
 
-// The virtual events the Events page shows: Go the Distance (a yearly
-// distance goal, in miles, that logged swims count toward) and the Virtual
-// Championships. A swimmer's sign-ups are in their record's `events`.
 // The virtual events: Go the Distance (a yearly goal the swimmer sets), three
 // yearly distance challenges (a fixed goal; since 2026-11-23) and the
 // Virtual Championships. The challenges' miles are placeholders until USMS
-// gives their real distances (docs/flog-mockup-notes.md).
+// gives their real distances (docs/flog-mockup-notes.md). A swimmer's
+// sign-ups are in their record's `events`, by series.
 export const EVENTS = ['gtd', 'nile', 'atlantic', 'world', 'vc'];
 export const EVENT_NAMES = {
-  gtd: 'Go the Distance',
+  gtd: 'Go The Distance',
   nile: 'Swim the Nile',
   atlantic: 'Swim the Atlantic',
   world: 'Swim Around the World',
   vc: 'Virtual Championships'
 };
 export const CHALLENGE_MILES = { nile: 4132, atlantic: 3000, world: 24901 };
+// Go the Distance's milestones, in miles: USMS's own list
+export const GTD_MILESTONES = [50, 100, 150, 200, 250, 300, 365.25, 400, 500, 750, 1000, 1250, 1500];
+// Go the Distance's milestone awards (usms.org/gothedistance): sold through
+// SwimOutlet, each a cap and other items. Every award links to the program
+// page until USMS gives SwimOutlet's own page for each (a placeholder,
+// docs/flog-mockup-notes.md). A year's swims must be logged by January 10
+// to buy its awards, and questions about it go in by January 15.
+export const GTD_AWARDS = [50, 100, 250, 500].map(miles => ({
+  miles,
+  title: miles + '-mile award',
+  items: miles + '-mile cap and other items'
+}));
+export const GTD_AWARDS_URL = 'https://www.usms.org/gothedistance';
+export const GTD_AWARD_DATES = { logBy: '01-10', askBy: '01-15' };
+export const GTD_CONTACT = { email: 'events@usmastersswimming.org', phone: '941-256-8767' };
 const DISTANCE_EVENTS = ['gtd', 'nile', 'atlantic', 'world'];
 export const DEFAULT_PREFERENCES = {
   WorkoutsPublic: 0,
@@ -265,47 +278,169 @@ export function totals(record, date) {
 
 // ---------- Virtual events ----------
 
-// Each event and the swimmer's place in it. Go the Distance counts this
-// year's swims (up to `date`) toward the goal.
-// This year's events, each with the swimmer's place in it: signed up, or
-// removed (they were in and took themselves out: they can re-enter), and
-// for the distance events the goal and this year's swim yards up to `date`.
-// Then past years' results, newest first.
-export function eventsView(record, date) {
-  const mine = record.events || {};
-  const year = record.entries.filter(e => isSwim(e) && e.Date.slice(0, 4) === date.slice(0, 4) && e.Date <= date);
-  const yearYards = Math.round(year.reduce((t, e) => t + e.DistanceYards, 0) * 100) / 100;
-  const events = EVENTS.map(id => {
-    const m = mine[id] || {};
-    const e = { EventID: id, Name: EVENT_NAMES[id], SignedUp: !!m.SignedUp, Removed: !m.SignedUp && !!m.Removed };
-    if (DISTANCE_EVENTS.includes(id)) {
-      e.GoalMiles = id === 'gtd' ? (m.GoalMiles || null) : CHALLENGE_MILES[id];
-      e.YearYards = yearYards;
-    }
-    return e;
-  });
-  const past = (record.pastEvents || [])
-    .map(p => ({ ...p, Name: EVENT_NAMES[p.EventID] || p.EventID }))
-    .sort((a, b) => b.Year - a.Year || EVENTS.indexOf(a.EventID) - EVENTS.indexOf(b.EventID));
-  return { events, past };
+// Field names are Bonfire's (FLOG-MOCKUP-PRIMER.md): events, gtdProgress
+// and monthlyProgress. Each event has one EventID a year, as the Fitness
+// Log's do (2026 Go The Distance is 26): the year's last two digits, plus
+// 100 for each series after Go the Distance. Mock ids.
+const RESULTS_URL = 'https://www.usms.org/events/fitness-events';
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const round2 = n => Math.round(n * 100) / 100;
+
+export function eventId(series, year) {
+  return EVENTS.indexOf(series) * 100 + (year % 100);
 }
 
-export function eventProblems(id, input) {
+// The series of one of this year's events, by its EventID, or null
+export function seriesOf(id, date) {
+  const year = Number(date.slice(0, 4));
+  return EVENTS.find(s => eventId(s, year) === id) || null;
+}
+
+const goalOf = (series, m) => (series === 'gtd' ? (m && m.GoalMiles) || null : CHALLENGE_MILES[series]);
+
+// One event as the Events page lists it. Series is ours: which event it
+// is, whatever the year (the page's pitch and Go the Distance's goal form)
+function eventItem(series, year, goalMiles) {
+  const distance = DISTANCE_EVENTS.includes(series);
+  return {
+    EventID: eventId(series, year),
+    EventTitle: year + ' ' + EVENT_NAMES[series],
+    EventResultsURL: RESULTS_URL,
+    GoalRawDistance: distance ? goalMiles || null : null,
+    GoalUnit: distance ? 'mi' : null,
+    Series: series
+  };
+}
+
+// This year's events: the ones the swimmer is in (current), and the rest
+// (available; Removed when they were in and took themselves out, so the
+// page offers Re-enter). Then past years', newest first, with a distance
+// event's result in TotalYards.
+export function eventsView(record, date) {
+  const mine = record.events || {};
+  const year = Number(date.slice(0, 4));
+  const current = [];
+  const available = [];
+  for (const series of EVENTS) {
+    const m = mine[series] || {};
+    const e = eventItem(series, year, goalOf(series, m));
+    if (m.SignedUp) current.push(e);
+    else available.push({ ...e, Removed: !!m.Removed });
+  }
+  const past = (record.pastEvents || [])
+    .slice()
+    .sort((a, b) => b.Year - a.Year || EVENTS.indexOf(a.EventID) - EVENTS.indexOf(b.EventID))
+    .map(p => {
+      const e = eventItem(p.EventID, p.Year, p.GoalMiles);
+      if (p.Miles != null) e.TotalYards = round2(p.Miles * YARDS_PER.mi);
+      return e;
+    });
+  return { current, available, past };
+}
+
+// A year's swims up to `date`, oldest first: `date`'s year, or `year`
+// (all of it, when it's an earlier one). Every event counts them all.
+function yearSwims(record, date, year = date.slice(0, 4)) {
+  return record.entries.filter(e => isSwim(e) && e.Date.slice(0, 4) === String(year) && e.Date <= date).sort(byDateAsc);
+}
+
+// The day (MM/DD) a running total of `swims` reached `yards`
+function dateReached(swims, yards) {
+  let run = 0;
+  const at = swims.find(e => (run += e.DistanceYards) >= yards - 0.01);
+  return at ? at.Date.slice(5, 7) + '/' + at.Date.slice(8, 10) : null;
+}
+
+// Progress in each distance event the swimmer is in: this year's swims
+// against the goal, and the milestones either side of the total. The
+// milestones are GTD_MILESTONES plus the goal itself; the latest carries
+// the day (MM/DD) the running total reached it.
+export function gtdProgress(record, date) {
+  const mine = record.events || {};
+  const year = Number(date.slice(0, 4));
+  const swims = yearSwims(record, date);
+  const totalYards = round2(swims.reduce((t, e) => t + e.DistanceYards, 0));
+  return DISTANCE_EVENTS.filter(s => (mine[s] || {}).SignedUp).map(series => {
+    const goal = goalOf(series, mine[series]);
+    const steps = [...new Set(GTD_MILESTONES.concat(goal ? [goal] : []))].sort((a, b) => a - b);
+    const reached = steps.filter(m => m * YARDS_PER.mi <= totalYards);
+    const latest = reached[reached.length - 1];
+    const next = steps.find(m => m * YARDS_PER.mi > totalYards);
+    const latestMilestone = latest == null ? null : { title: latest + ' Miles', date: dateReached(swims, latest * YARDS_PER.mi) };
+    return {
+      eventId: eventId(series, year),
+      eventTitle: year + ' ' + EVENT_NAMES[series],
+      eventResultsURL: RESULTS_URL,
+      totalYards,
+      goalYards: goal ? round2(goal * YARDS_PER.mi) : null,
+      goalRawDistance: goal,
+      goalUnit: 'mi',
+      latestMilestone,
+      nextMilestone: next == null ? null : { title: next + ' Miles', distanceYards: round2(next * YARDS_PER.mi) }
+    };
+  });
+}
+
+// Go the Distance's milestone awards: for each year the swimmer can buy
+// them, its swims against GTD_AWARDS. This year's when they're in Go the
+// Distance; last year's too from January 1 to 15, when they were in it then
+// (a past event, or, since the mockup's sign-ups don't roll over, being in
+// it now). `logging`: that year's swims still count, so always this year,
+// and last year's until January 10. Newest year first.
+export function gtdAwards(record, date) {
+  const year = Number(date.slice(0, 4));
+  const monthDay = date.slice(5);
+  const signedUp = !!((record.events || {}).gtd || {}).SignedUp;
+  const years = [];
+  if (signedUp) years.push({ year, logging: true });
+  const wasIn = signedUp || (record.pastEvents || []).some(p => p.EventID === 'gtd' && p.Year === year - 1);
+  if (wasIn && monthDay <= GTD_AWARD_DATES.askBy) years.push({ year: year - 1, logging: monthDay <= GTD_AWARD_DATES.logBy });
+  return {
+    years: years.map(y => {
+      const swims = yearSwims(record, date, y.year);
+      const totalYards = round2(swims.reduce((t, e) => t + e.DistanceYards, 0));
+      return {
+        year: y.year,
+        eventId: eventId('gtd', y.year),
+        totalYards,
+        logging: y.logging,
+        awards: GTD_AWARDS.map(a => {
+          const earned = a.miles * YARDS_PER.mi <= totalYards;
+          return { ...a, url: GTD_AWARDS_URL, earned, earnedDate: earned ? dateReached(swims, a.miles * YARDS_PER.mi) : null };
+        })
+      };
+    }),
+    logBy: GTD_AWARD_DATES.logBy,
+    askBy: GTD_AWARD_DATES.askBy,
+    contact: { ...GTD_CONTACT }
+  };
+}
+
+// This year's swims by month, up to `date`: always twelve rows
+export function monthlyProgress(record, date) {
+  const rows = MONTH_NAMES.map((MonthName, i) => ({ Month: i + 1, MonthName, TotalYards: 0 }));
+  for (const e of yearSwims(record, date)) rows[Number(e.Date.slice(5, 7)) - 1].TotalYards += e.DistanceYards;
+  for (const r of rows) r.TotalYards = round2(r.TotalYards);
+  return rows;
+}
+
+export function eventProblems(series, input) {
   const problems = [];
   if (typeof input.SignedUp !== 'boolean') problems.push({ field: 'SignedUp', message: 'SignedUp is true or false.' });
-  if (id === 'gtd' && input.SignedUp && (!isWhole(input.GoalMiles) || input.GoalMiles < 1 || input.GoalMiles > 5000)) {
-    problems.push({ field: 'GoalMiles', message: 'Your goal is 1 to 5,000 miles.' });
+  if (series === 'gtd' && input.SignedUp && (!isNumber(input.GoalRawDistance) || input.GoalRawDistance < 1 || input.GoalRawDistance > 5000)) {
+    problems.push({ field: 'GoalRawDistance', message: 'Your goal is 1 to 5,000 miles.' });
   }
   return problems;
 }
 
 // Signing up, or removing yourself. A removal is kept (Removed), with Go the
-// Distance's goal, so the page offers Re-enter with the same goal.
-export function cleanEvent(id, input, before) {
+// Distance's goal, so the page offers Re-enter with the same goal. Stored
+// by series, the goal in miles.
+export function cleanEvent(series, input, before) {
   const was = before || {};
-  if (input.SignedUp === true) return id === 'gtd' ? { SignedUp: true, GoalMiles: input.GoalMiles } : { SignedUp: true };
+  if (input.SignedUp === true) return series === 'gtd' ? { SignedUp: true, GoalMiles: input.GoalRawDistance } : { SignedUp: true };
   const e = { SignedUp: false, Removed: !!(was.SignedUp || was.Removed) };
-  if (id === 'gtd' && was.GoalMiles) e.GoalMiles = was.GoalMiles;
+  if (series === 'gtd' && was.GoalMiles) e.GoalMiles = was.GoalMiles;
   return e;
 }
 

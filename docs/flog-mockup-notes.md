@@ -6,11 +6,11 @@ These notes go with the FLOG mockup snapshot. The pages are U.S. Masters Swimmin
 
 | Page | Path in the snapshot | What it does |
 |---|---|---|
-| Home (Calendar) | `/` | Week and month views. `?view=week\|month&date=YYYY-MM-DD`. A member in no virtual event sees a short prompt toward Events |
+| Home (Calendar) | `/` | Week and month views. `?view=week\|month&date=YYYY-MM-DD`. A member in Go the Distance sees its card under the calendar: percent of goal, distance against the goal, the latest and next milestone, the highest Go the Distance award earned (linked to the awards on Events) or the next to reach, and links to Monthly progress, the event's results and Events. A member in no virtual event sees a short prompt toward Events instead |
 | Log an activity | `/log-swim/` | Any activity. `?date=` pre-fills the date (from a day's "Log an activity"; the header button reads "Log an activity") |
 | Edit an activity | `/edit-swim/?id=EntryID` | Same form, filled in, with Delete and an in-page "are you sure?" |
 | Totals | `/totals/` | This month, this year, lifetime: swims, or all workouts (`?show=all`) |
-| Events | `/events/` | This year's events: Go the Distance, Swim the Nile, Swim the Atlantic, Swim Around the World and the Virtual Championships. Each has Sign up, Remove yourself (after a confirm) and Re-enter, and the distance events show your progress. The events are cards in a grid: three across on desktop, two on tablets, one on phones, with each card's button at its foot so a row's buttons line up. Then Past events: the latest five, and Show more |
+| Events | `/events/` | This year's events: Go the Distance, Swim the Nile, Swim the Atlantic, Swim Around the World and the Virtual Championships. Each has Sign up, Remove yourself (after a confirm) and Re-enter, and the distance events show your progress. The events are cards in a grid: three across on desktop, two on tablets, one on phones, with each card's button at its foot so a row's buttons line up. A distance event you're in shows your miles against the goal and your milestones, and Go the Distance's card also shows the highest award earned (or the next to reach), linked to the Awards card below. In Go the Distance, a Monthly progress card follows the events: a bar a month, with the year's total. Then the Awards card (`#awards`): the 50, 100, 250 and 500-mile awards, each earned with its day and Order on SwimOutlet, or the miles to go, then the program's dates and who to ask. From January 1 to 15 it shows last year's awards too: until January 10 with "Log your last swims by January 10", then with the year's total marked final. Then Past events, each linked to its results: the latest five, and Show more |
 | Preferences | `/preferences/` | Sharing, the unit you mostly enter distances in, the course you mostly swim and the calendar default view. Save is off until something changes and goes to the calendar; Cancel goes back to it unsaved |
 
 The nav is four tabs, Calendar, Totals, Events and Preferences, each with an icon (calendar, list, flag, gear). On phones (under 768px) only the icons show; their names stay for screen readers.
@@ -30,12 +30,16 @@ Everything else in the snapshot is the site's chrome, which you already have.
 - `css/pages/flog/tokens.css`: every color, font size, radius and spacing step, as custom properties scoped to `.flog`. Nothing else uses a raw color.
 - `css/pages/flog/flog.css`: all of FLOG's styles, scoped under `.flog`, phone-first (375px) with breakpoints at 768 and 992px.
 - `js/flog/app.js`: the pages. Each repeated thing has one render function, which takes data and returns HTML. Each one is meant to become one React component:
-  - `renderSwim`
+  - `renderWorkout`
   - `renderDay`
   - `renderWeek`
   - `renderMonth`
   - `renderTotals`
-  - `renderSwimForm`
+  - `renderWorkoutForm`
+  - `renderEvents`, `renderEvent` and `renderPastEvent`
+  - `renderMonthlyProgress`
+  - `renderAwards` and `renderAward`
+  - `renderGtdCard` and `renderAwardBadge`
   - `renderPreferences`
 - `js/flog/flog-api.js`: the **only** place that knows where data comes from. Every function returns a Promise and uses FLOG's field names. Each function's comment names the REST call it stands for (for example `GET /api/flog/entries?from=&to=`). Today it calls our own mockup API (below). Replace this one file with however the real FLOG serves its data, and the pages don't change.
 - The icons are Lucide, as one inline SVG sprite at the top of each page (`#flog-i-*`).
@@ -73,7 +77,17 @@ The month calendar names each activity before its distance ("Swimming 3,000", "R
 
 Totals are, for the month, the year and lifetime, the swims' `NumSessions`, `TotalMinutes` and `TotalYards`, plus `Other: { NumSessions, TotalMinutes }` for every other activity, and `firstLogDate`. Other workouts' distances aren't added up, because they're in different sports.
 
-Events (`GET /api/flog/events`) are `{ events, past }`. `events` is this year's: Go the Distance (`gtd`, the swimmer's own `GoalMiles`), the three distance challenges (`nile`, `atlantic`, `world`, a fixed `GoalMiles`) and the Virtual Championships (`vc`). Each has `Name`, `SignedUp` and `Removed` (they were in and took themselves out, so the page offers Re-enter); the distance events also have `YearYards`, this year's swims. `past` is earlier years' results, newest first: `EventID`, `Name`, `Year`, and for the distance events `GoalMiles` and `Miles`.
+Events, Go the Distance progress and monthly progress use the primer's shapes and names:
+- **Events** (`GET /api/flog/events`): `{ current, available, past }`. `current` is the events the member is in this year, `available` the rest of this year's, and `past` earlier years', newest first. Each is `{ EventID, EventTitle, EventResultsURL, GoalRawDistance, GoalUnit }`: Go the Distance with the member's own goal, the three distance challenges with a fixed goal, and the Virtual Championships with no goal (`null`).
+- **Go the Distance progress** (`GET /api/flog/gtd-progress`): the primer's `gtdProgress`, in its camelCase names. There's one row per distance event the member is in, so the challenges use it too. Milestones are USMS's list (50, 100, 150, 200, 250, 300, 365.25, 400, 500, 750, 1,000, 1,250 and 1,500 miles) plus the member's goal; `latestMilestone.date` is the day the running total reached it.
+- **Monthly progress** (`GET /api/flog/monthly-progress?eventId=`): the primer's `monthlyProgress`, always twelve rows.
+
+The mockup adds three event fields:
+- `Series` (`gtd`, `nile`, `atlantic`, `world` or `vc`): which event it is, whatever the year. The page uses it to pick each card's text and to give Go the Distance its goal field.
+- `Removed`, on an available event: the member was in and took themselves out, so the page offers Re-enter.
+- `TotalYards`, on a past distance event: that year's swims, the result. The primer's past events have no result.
+
+`EventID`s are made up: one a year, the year's last two digits plus 100 for each series after Go the Distance (2026: 26, 126, 226, 326, 426), so 2026 Go The Distance is 26, as in the primer. `EventResultsURL` is usms.org's fitness events page for now.
 
 Left out on purpose:
 - `Value1` and `Value2`, because we don't know what they hold.
@@ -89,9 +103,22 @@ These are **new, optional fields**. A swim without them is complete.
 - `Weight`: body weight that day, in pounds (50–700). The legacy FLOG logged heart rate and weight on their own; here they're optional fields on any workout.
 - `Calories`: a whole number. The form doesn't ask for it (since 2026-11-08); swims that have it show it, and editing a swim keeps it. Training Tools' pace and calories calculator, or a watch import, could fill it in later.
 
+Beyond the primer's swims-only log:
+- **Other activities** (`ActivityType`, see Data): USMS added them back during prototyping. The primer says the log is always swimming, so the real data may not support them.
+- `km`, for other activities' distances.
+- **Swim the Nile, Swim the Atlantic and Swim Around the World**, beside Go the Distance and the Virtual Championships.
+- **Sign up, Remove yourself and Re-enter** on Events (`PUT /api/flog/events/{EventID}`, mockup only).
+- **Go the Distance's milestone awards** (`GET /api/flog/gtd-awards`): USMS sells them through SwimOutlet, and in the legacy FLOG an awards graphic leads to them. `{ years, logBy, askBy, contact }`: each year is `{ year, eventId, totalYards, logging, awards }`, and each award `{ miles, title, items, url, earned, earnedDate }` (`earnedDate` is MM/DD, the day the running total reached it). `logging` is false once a year's swims no longer count (after January 10).
+
 Also not in the primer's data, but worked out on the page from what's there:
 - The week and month summary lines (swims, distance, time).
 - The "Average swim" on Totals (`TotalYards / NumSessions`).
+
+## Deliberate changes from the primer
+
+- **Delivery**: a Netlify snapshot of the prototype pages, with the site's header, meganav and footer and a working API, instead of a zipped folder of standalone files. Download the pages from the snapshot.
+- **No list view**: Home has week and month views only (since 2026-11-12).
+- **Monthly progress is a card on Events**, under the events, not a page of its own. Home's Go the Distance card links to it.
 
 ## Token changes
 
@@ -115,9 +142,9 @@ The mockup adds:
 
 Gold (`--flog-gold`) marks today. It sits behind dark text, never as text on white, because it's too light for that.
 
-## Our mockup API: a model for the new FLOG's
+## The mockup's API
 
-Today's FLOG has no API, and the other tools need one, so the mockup runs on a working API of our own with made-up data, served by the snapshot itself at `/api/flog/`. Its contract is an OpenAPI file, `flog.openapi.yaml`, sent alongside this snapshot (Postman can import it). It's REST, in FLOG's field names:
+So the pages work with made-up data, the mockup runs on a small API of its own, served by the snapshot itself at `/api/flog/`. It's scaffolding for the mockup, not a proposal for the new FLOG's. Its contract is an OpenAPI file, `flog.openapi.yaml` (Postman can import it). It's REST, in FLOG's field names:
 
 | Call | What it does |
 |---|---|
@@ -126,7 +153,10 @@ Today's FLOG has no API, and the other tools need one, so the mockup runs on a w
 | `GET`, `PUT`, `DELETE /api/flog/entries/{EntryID}` | One workout |
 | `POST /api/flog/entries` | Log a workout |
 | `GET /api/flog/totals?date=` | Month, year and lifetime totals, swims and other workouts |
-| `GET /api/flog/events` | The virtual events, and whether the swimmer is in each |
+| `GET /api/flog/events` | This year's virtual events, the ones the swimmer is in and the rest, then past years' |
+| `GET /api/flog/gtd-progress` | Progress in each distance event the swimmer is in, with milestones |
+| `GET /api/flog/gtd-awards` | Go the Distance's milestone awards the swimmer can order: this year's, and last year's from January 1 to 15 |
+| `GET /api/flog/monthly-progress?eventId=` | This year's swims by month |
 | `PUT /api/flog/events/{EventID}` | Sign up, remove yourself or re-enter (mockup only: in production that's the event's registration) |
 | `GET`, `PUT /api/flog/preferences` | Preferences |
 
@@ -135,13 +165,15 @@ Today's FLOG has no API, and the other tools need one, so the mockup runs on a w
 - In the mockup, headers say who's asking (`X-Flog-Swimmer`, and `X-Flog-Visitor` so each tester gets their own copy). In production the login should say, and the page shouldn't send it.
 - `POST /api/flog/reset` is for the mockup only.
 
-Build it your own way if it suits your app better. If you do, a short note of your calls would let us point Training Tools and the Workout Generator at them.
+## What the mockup assumes
 
-## Open questions
+Where the primer gave no spec, the mockup fills in with placeholders. They're only there so the pages work:
 
-1. **Events and sign-up.** The Events tab shows Go the Distance, Swim the Nile, Swim the Atlantic, Swim Around the World and the Virtual Championships, and where the member stands in each, then past years' results. The challenges run yearly like Go the Distance, with a fixed goal; their miles (Nile 4,132, Atlantic 3,000, around the world 24,901) are placeholders until USMS gives the real distances, and as yearly goals the last two may be out of reach. Where do past results come from in production? Signing up in the mockup is a stand-in: where should Sign up go in production (each event's registration?), and where does the real FLOG learn who's signed up and their Go the Distance goal? The current FLOG's Monthly Progress isn't mocked up.
-2. **How the other tools reach FLOG.** Training Tools and the Workout Generator both let members log a swim, and Training Tools reads the log back for its Training Metrics. Will the new FLOG take swims and give them back through an API, or should those tools link to FLOG's Log a swim page, pre-filled? In the mockup they already do: both post swims to our API and Training Tools reads them back (see the API, below).
-3. **`Value1` and `Value2`**: what do they hold, and does anything still use them?
-4. **Details length**: is there a limit on comments?
-5. **Course and unit**: since 2026-11-18 our API rejects a pool swim in another unit (see Data), such as an SCY swim in miles. Should the real FLOG do the same, and do older swims already break the rule?
-6. **Activity list**: the mockup uses the legacy FLOG's 23 activities and ids. Is that list staying, and which should have a distance?
+- **Events**: the challenges' miles (Nile 4,132, Atlantic 3,000, around the world 24,901), the made-up `EventID`s and results addresses, and Sign up, Remove yourself and Re-enter, which stand in for each event's registration.
+- **Go the Distance goals**: any number of miles from 1 to 5,000.
+- **Go the Distance awards**: every award links to usms.org/gothedistance until we have SwimOutlet's page for each one, and each award's items read "cap and other items". Who can order last year's: someone in Go the Distance that year, or, since the mockup's sign-ups don't roll over, someone in it now. The mockup can't tell when a swim was logged, so after January 10 last year's total is shown as final but a late-logged swim would still move it.
+- **Other tools**: Training Tools and the Workout Generator post swims to the mockup's API, and Training Tools reads them back, so the prototype works end to end.
+- **`Value1` and `Value2`**: left out (see Data).
+- **Comments**: up to 2,000 characters.
+- **Course and unit**: a pool swim takes its pool's unit only (see Data).
+- **Other activities**: the legacy FLOG's 23 activities, by their ids.

@@ -27,7 +27,7 @@ My Account's Fitness Log link already points to `/myusms/flog/`.
 - A non-member (`NEW01`) gets a join prompt.
 - `?empty=1` shows the first-time state for any member, with its own empty data.
 
-**GTD isn't part of the mockup:** no Go The Distance card, Events or Monthly Progress.
+**Virtual events (since 2026-11-18; the primer's shapes since 2026-11-30):** Events lists this year's events, Go the Distance, three distance challenges and the Virtual Championships, with Sign up, Remove yourself and Re-enter, then past years'. A distance event you're in shows progress and milestones. In Go the Distance, a Monthly progress card follows the events (`#monthly-progress`), and Home shows a Go the Distance card under the calendar (above it until 2026-12-04). Since 2026-12-04, Go the Distance's milestone awards (50, 100, 250 and 500 miles, ordered from SwimOutlet; usms.org/gothedistance) are a card on Events after Monthly progress (`#awards`), with last year's too from January 1 to 15, and Home's card shows the award earned (the legacy FLOG's awards graphic) or the next one. Home's list view went 2026-11-12 and stays out (a deliberate change, in the notes).
 
 ## Files
 
@@ -38,14 +38,14 @@ My Account's Fitness Log link already points to `/myusms/flog/`.
   - Uses `.flog__container` and a plain `<section class="flog">`, because production styles `.usms-container p`/`li` at 2rem and makes `.section` a table.
 - **`src/js/flog/app.js`:**
   - Helpers: local dates, `formatDistance` (totals and summaries, in `UserDefaultDistance`, the Totals default unit) and `formatRaw` (a workout in its own logged unit), `formatDuration`, and `esc`. Comments are typed by swimmers, so they're escaped before they go into HTML.
-  - Render functions: `renderWorkout`, `renderDay`, `renderWeek`, `renderMonth`, `renderTotals`, `renderWorkoutForm`, `renderEvents`, `renderPreferences`.
+  - Render functions: `renderWorkout`, `renderDay`, `renderWeek`, `renderMonth`, `renderTotals`, `renderWorkoutForm`, `renderEvents` (with `renderEvent`, `renderPastEvent`), `renderMonthlyProgress`, `renderAwards` (with `renderAward`), `renderGtdCard` (with `renderAwardBadge`), `renderPreferences`.
   - One small controller per page.
 - **`src/js/flog/flog-api.js`:** see Data, below.
 - **`scripts/flog-seed.js`** (`npm run flog:seed [-- --anchor=YYYY-MM-DD]`): writes `api/flog/seed.mjs`, which is generated, so don't edit it. Every logged-in member persona gets a made-up log. KT2JH and GAT0R get 14 months of it, with lifetime totals from before that (`prior`, `firstLogDate`); the rest get 3 months. Since 2026-11-18 members also log other workouts (KT2JH runs, lifts and does yoga, is in Go the Distance with a 400-mile goal, has removed themselves from the Virtual Championships and has six past events, so Show more shows; GAT0R cycles and walks, and is in no event), with average heart rate and weight on some, from a second random stream so the swims don't change. KT2JH swims yards. GAT0R swims long course and short course meters, with open water in miles. Both have two-swim days, long comments, and the optional fields on some swims. The run is seeded, so the same anchor writes the same file.
 
-## Data: our own FLOG API
+## Data: the mockup's own API
 
-Built in two stages: on 2026-11-07 the pages ran on local data behind `flog-api.js` (stage 1), and the same day that module switched to `fetch()` calls to our own API (stage 2), with no change to the pages. Today's FLOG has no API, and Training Tools and the Workout Generator need one to log swims into FLOG and read them back, so the API is also the model we offer Bonfire.
+Built in two stages: on 2026-11-07 the pages ran on local data behind `flog-api.js` (stage 1), and the same day that module switched to `fetch()` calls to our own API (stage 2), with no change to the pages. The API exists so the mockup works, and so Training Tools and the Workout Generator can log swims and read them back in the prototype. It isn't a proposal: Bonfire builds the new FLOG and everything behind it, and has the specs we don't (since 2026-11-30, we don't ask them for those specs).
 
 ### The pages' side: `flog-api.js`
 
@@ -59,7 +59,10 @@ The only file that knows where data comes from. Each function returns a Promise,
 | `saveEntry(entry)` | `POST /api/flog/entries`, or `PUT /api/flog/entries/{EntryID}` when it has one |
 | `deleteEntry(id)` | `DELETE /api/flog/entries/{EntryID}` |
 | `getTotals(date)` | `GET /api/flog/totals?date=` |
-| `getEvents()` / `saveEvent(id, value)` | `GET /api/flog/events` (this year's events and past results) / `PUT /api/flog/events/{EventID}` (sign up, remove yourself, re-enter: mockup only) |
+| `getEvents()` / `saveEvent(id, value)` | `GET /api/flog/events` (`{ current, available, past }`, the primer's shape) / `PUT /api/flog/events/{EventID}` (sign up, remove yourself, re-enter: mockup only) |
+| `getGtdProgress()` | `GET /api/flog/gtd-progress` (the primer's `gtdProgress`, with USMS's milestones) |
+| `getGtdAwards()` | `GET /api/flog/gtd-awards` (the milestone awards the swimmer can order; not in the primer) |
+| `getMonthlyProgress(eventId)` | `GET /api/flog/monthly-progress?eventId=` (the primer's `monthlyProgress`) |
 | `getPreferences()` / `savePreferences(p)` | `GET` / `PUT /api/flog/preferences` |
 | `reset()` | `POST /api/flog/reset` (mockup only) |
 
@@ -72,7 +75,7 @@ The only file that knows where data comes from. Each function returns a Promise,
 - **Contract:** `docs/api/flog.openapi.yaml`. Postman can import it (servers: the Netlify site and `localhost:8080`).
 - **`api/flog/core.mjs`:** the rules, pure. Validation (dates not in the future, with a day's grace for swimmers ahead of the server's time zone; the legacy FLOG's activities (`ActivityType`, 1 Swimming); a pool swim in its own unit only (SCY yards, SCM and LCM meters); another activity's distance optional and in its own units; average heart rate 30–250; weight 50–700 lb; whole minutes 1 to 1440; at most 100,000 yards for a swim; comments up to 2,000 characters), `DistanceYards`, totals, paging, and moving the seed's dates forward so the latest swim is yesterday.
 - **`api/flog/handler.mjs`:** one web-standard `(Request) => Response` handler, the same shape as a Next.js route handler: routing, the headers above (checked, so they're safe as storage keys), JSON errors, CORS for `https://j-place.github.io` and `http://localhost:8080`, a 16 KB body limit and 3,000 swims per visitor.
-- **`api/flog/stores.mjs`:** one record per visitor and swimmer (`<visitor>/<swimmer>`, `-empty` for the first-time state), copied from the seed on first use. Three adapters with the same calls: memory (tests), a JSON file (`.data/flog/`, gitignored; the dev server) and Netlify Blobs (store `flog`).
+- **`api/flog/stores.mjs`:** one record per visitor and swimmer (`<visitor>/<swimmer>`, `-empty` for the first-time state), copied from the seed on first use. Three adapters with the same calls: memory (tests), a JSON file (`.data/flog/`, gitignored; the dev server) and Netlify Blobs (store `flog`, read with strong consistency: Blobs' default, eventual, could serve the record from before a save for up to a minute, so the calendar missed a swim just logged).
 - **Where it runs:** `netlify/functions/flog.mjs` on Netlify (`config.path` `/api/flog/*`; `netlify.toml` `[functions]`), so `deploy:prototype` and every snapshot carry it. On the dev server, `.eleventy.js`'s `flogApi` middleware runs the same handler. A change to `api/flog/` needs a dev server restart.
 - **Tests:** `npm run test:api` (`node --test`): seed dates, logging, conversions, validation, editing and deleting, paging, totals, per-visitor copies and reset, the empty state, preferences, bad requests, unsafe keys and CORS.
 

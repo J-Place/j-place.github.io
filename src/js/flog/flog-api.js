@@ -109,20 +109,45 @@ window.FlogApi = (function () {
       return call('GET', '/totals' + query({ date: date }));
     },
 
-    // This year's virtual events and the swimmer's place in each, then past
-    // years' results: { events: [{ EventID, Name, SignedUp, Removed,
-    // GoalMiles, YearYards }, …, { EventID: 'vc', Name, SignedUp, Removed }],
-    // past: [{ EventID, Name, Year, GoalMiles, Miles }] }.
+    // This year's virtual events, the ones the swimmer is in and the rest,
+    // then past years', in Bonfire's shape: { current, available, past },
+    // each [{ EventID, EventTitle, EventResultsURL, GoalRawDistance,
+    // GoalUnit, Series }]; available ones also have Removed (re-enter), and
+    // past distance events TotalYards (the result).
     // GET /api/flog/events
     getEvents: function () {
       return call('GET', '/events');
     },
 
-    // Signs up for an event or leaves it: { SignedUp, GoalMiles } (Go the
-    // Distance's goal). Mockup only: in production, signing up is the
-    // event's registration. PUT /api/flog/events/{EventID}
+    // Signs up for an event or leaves it: { SignedUp, GoalRawDistance } (Go
+    // the Distance's goal, in miles). Mockup only: in production, signing up
+    // is the event's registration. PUT /api/flog/events/{EventID}
     saveEvent: function (id, value) {
       return call('PUT', '/events/' + encodeURIComponent(id), value);
+    },
+
+    // Progress in each distance event the swimmer is in (Bonfire's
+    // gtdProgress): [{ eventId, eventTitle, eventResultsURL, totalYards,
+    // goalYards, goalRawDistance, goalUnit, latestMilestone: { title, date }
+    // or null, nextMilestone: { title, distanceYards } or null }].
+    // GET /api/flog/gtd-progress
+    getGtdProgress: function () {
+      return call('GET', '/gtd-progress');
+    },
+
+    // Go the Distance's milestone awards the swimmer can order (not in the
+    // primer): { years: [{ year, eventId, totalYards, logging, awards:
+    // [{ miles, title, items, url, earned, earnedDate }] }], logBy, askBy,
+    // contact: { email, phone } }. This year's, and last year's from
+    // January 1 to 15. GET /api/flog/gtd-awards
+    getGtdAwards: function () {
+      return call('GET', '/gtd-awards');
+    },
+
+    // This year's swims by month (Bonfire's monthlyProgress): always twelve
+    // [{ Month, MonthName, TotalYards }]. GET /api/flog/monthly-progress?eventId=
+    getMonthlyProgress: function (eventId) {
+      return call('GET', '/monthly-progress' + query({ eventId: eventId }));
     },
 
     // GET /api/flog/preferences

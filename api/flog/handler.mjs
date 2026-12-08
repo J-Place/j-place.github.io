@@ -9,9 +9,9 @@
 //                   their own copy of the sample data
 //   X-Flog-Empty: 1 the first-time state (no sample swims)
 import {
-  EVENTS, MAX_ENTRIES, cleanEntry, cleanEvent, cleanPreferences, entriesBetween, entriesPage, entryProblems,
-  eventProblems, eventsView, isDate, isoDate, nextEntryId, preferencesProblems, recordFromSeed, totals,
-  withDistanceYards
+  MAX_ENTRIES, cleanEntry, cleanEvent, cleanPreferences, entriesBetween, entriesPage, entryProblems,
+  eventProblems, eventsView, gtdAwards, gtdProgress, isDate, isoDate, monthlyProgress, nextEntryId, preferencesProblems,
+  recordFromSeed, seriesOf, totals, withDistanceYards
 } from './core.mjs';
 
 const BASE = '/api/flog';
@@ -159,25 +159,50 @@ export function createHandler({ store, seed, origins = [], today = () => isoDate
         return problem(405, 'Use GET or PUT.');
       }
 
-      // /events: this year's virtual events and the swimmer's place in each,
-      // then past years' results
+      // /events: this year's virtual events, the ones the swimmer is in
+      // (current) and the rest (available), then past years'
       if (resource === 'events' && !id) {
         if (method !== 'GET') return problem(405, 'Use GET.');
         return json(eventsView(await load(), today()));
       }
 
-      // /events/{EventID}: sign up, remove yourself or re-enter (mockup only: in production,
-      // signing up is the event's registration)
+      // /events/{EventID}: sign up, remove yourself or re-enter, this year's
+      // events only (mockup only: in production, signing up is the event's
+      // registration). Answers with the event, wherever it now is.
       if (resource === 'events') {
-        if (!EVENTS.includes(id)) return problem(404, 'There’s no event ' + id + '.');
+        const eventId = Number(id);
+        const series = seriesOf(eventId, today());
+        if (!series) return problem(404, 'There’s no event ' + id + ' this year.');
         if (method !== 'PUT') return problem(405, 'Use PUT.');
         const input = await body();
-        const problems = eventProblems(id, input);
+        const problems = eventProblems(series, input);
         if (problems.length) return json({ problems }, 400);
         const record = await load();
-        record.events[id] = cleanEvent(id, input, record.events[id]);
+        record.events[series] = cleanEvent(series, input, record.events[series]);
         await store.set(key, record);
-        return json(eventsView(record, today()).events.find(e => e.EventID === id));
+        const view = eventsView(record, today());
+        return json(view.current.concat(view.available).find(e => e.EventID === eventId));
+      }
+
+      // /gtd-progress: progress in each distance event the swimmer is in
+      if (resource === 'gtd-progress' && !id) {
+        if (method !== 'GET') return problem(405, 'Use GET.');
+        return json(gtdProgress(await load(), today()));
+      }
+
+      // /gtd-awards: Go the Distance's milestone awards the swimmer can buy
+      if (resource === 'gtd-awards' && !id) {
+        if (method !== 'GET') return problem(405, 'Use GET.');
+        return json(gtdAwards(await load(), today()));
+      }
+
+      // /monthly-progress?eventId=: this year's swims by month, for one of
+      // this year's distance events (they all count the same swims)
+      if (resource === 'monthly-progress' && !id) {
+        if (method !== 'GET') return problem(405, 'Use GET.');
+        const series = seriesOf(Number(url.searchParams.get('eventId')), today());
+        if (!series || series === 'vc') return problem(400, 'eventId is one of this year’s distance events.', 'eventId');
+        return json(monthlyProgress(await load(), today()));
       }
 
       // /reset (mockup only): back to the sample data
