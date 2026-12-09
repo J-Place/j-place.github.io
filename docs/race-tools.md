@@ -92,6 +92,47 @@ Every module lays out with CSS Grid, not production's BS3 columns (since 2026-10
        - Pace conversion: **retired 2026-10-13** (not included; `PaceConversion.njk` kept for reuse, and `renderMetrics` still fills it). It showed only the **two other** courses, with a vertical divider between them and no "/100" label.
        - The tiles' numbers share a baseline.
 
+6. **Target Swim Pace** (titled "Swim, run and ride" until 2026-12-09; `#cross-training`, `CrossTraining.njk`, `renderCrossTraining`; Training Tools, since 2026-12-08): the requirement "swim speed vs running/cycling equivalent on the cardio and longevity impact". One panel.
+   - **Light-blue band:**
+     - Run pace (min:sec per mile) and Run distance, then Bike speed (mph) and Bike distance (miles). Each activity's pair of fields (`.swim-cross__group`) stays together when the row wraps. The status lines sit above the fields (`.swim-cross__statuses`, since 2026-12-09; inside each group before), one per activity and each starting with its name ("Run · From your Fitness Log · Based on …", then "Ride · Log rides in your Fitness Log…"). On phones each line flows as text.
+     - **The Fitness Log by default, your own numbers by override** (since 2026-12-08). For members each activity has a source:
+       - **From your Fitness Log** (`cross.source[act] = 'log'`): the status line says so, with a **Based on** picker:
+         - "Your typical run (N runs)", the default: the last 15 weeks' total distance over total time, the average distance, and the average heart rate.
+         - "Your latest run, Wed, Nov 25".
+         - Then up to 10 sessions, newest first ("Thu, Nov 5 · 5.7 mi in 50:00"), each with its own heart rate (else the average).
+       - **Your numbers:** typing in either of an activity's fields switches just that activity. The status shows **Use my log again**, which goes back to the picked basis's figures and puts focus in the pace field.
+       - **No sessions of that kind** (member): "Log runs in your Fitness Log to fill this in automatically, or type your own."
+       - **Logged out and non-members:** no status lines, just the fields, with a hint to type a pace or speed.
+     - **Each result row says what it matches:** "Matching your typical run (4 runs).", "Matching your run on Thu, Nov 5." or "Matching the run you entered."
+     - **Heart rate follows the source:** the basis's heart rate when it's from the log. Never for your own numbers, and the row says so ("heart rate not used: these are your own numbers").
+     - **Your thresholds are kept in this browser for each persona** (`localStorage` `swimDeck.cross.thresholds.<persona>`, read and written in try/catch). **Clear my thresholds** empties them, back to the fastest logged run and ride. Paces and distances are never kept: they come from the log each visit.
+     - Each activity's time is its distance at its pace, or 30 minutes with no distance.
+     - `loadLog` keeps every activity in `crossEntries`. Training Summary and Training Effect still take swims only.
+   - **Your swim equivalent** (since 2026-12-08; Same energy and Same heart rate were two cards until the same day): one suggested swim for each activity.
+     - **Tiles, like Calorie burn and Training pace** (since 2026-12-09; `crossTile`, in the `.swim-deck__kpis` row). Each activity's tile and Swimming and a longer life take a third each from 1100px; the activity tiles' wrapper is `display: contents`, so they're the row's cells. Each tile shows, in order:
+       - the label with an icon: "Your run as a swim" (`fa-person-running`, green), "Your ride as a swim" (`fa-person-biking`, orange)
+       - what you did ("4.5 mi at 9:17/mile, 41:47")
+       - the swim ("Swim 2:00/100 yd (2:12/100 m), about 2,200 yd")
+       - what it matches and is based on, in small type
+       - **the swim's time, large** at the foot, on the tiles' shared baseline: "44 min", or "1:47 hours" from an hour, with "about" before it when the pace is only a bound
+     - Swimming and a longer life is a tile too (`fa-heart-pulse`, red). With nothing typed, one tile says to type a pace or speed (`fa-person-swimming`).
+     - **The pace** (`crossSuggest`, since 2026-12-08), first that applies:
+       - **Same effort** (TrainingPeaks' training-stress method): the run's intensity is your run threshold pace ÷ its pace; the ride's is (its speed ÷ your threshold speed) to `rideSpeedExponent` (1: speed stands in for power). The swim at the same intensity is your swim threshold (`thresholdPace('SCY')`, Training Effect's) ÷ that intensity.
+       - **Same energy** when there's no threshold for the activity: its METs (`CROSS_TRAINING.run` by mph, straight-line; `.bike` by speed band) as the freestyle pace with the same METs, only between the swim figures' two speeds (about 2:00 and 1:20 per 100 yd). Past them, "1:20/100 yd or faster" (or "2:00/100 yd or slower"), with no yardage. The basis line says to add a threshold to match your effort instead.
+       - **Heart rate**, blended in at `heartWeight` (0.3 against a threshold, 0.7 against the energy figures): a least-squares line through the member's swims with heart rate, read at the activity's average logged heart rate less `swimHrOffset` (10 bpm). Only while that activity's pace is the log's own (not typed over), within ±5 bpm of the swims' heart rates, and with `minSwims` (3) swims spread at least `minHrSpread` (5 bpm) and faster at higher heart rates.
+     - **The time:**
+       - **Same effort:** the same training load at the matched intensity. Run and ride load is intensity² × hours (rTSS); swim load is intensity³ × hours (sTSS). So swim hours = hours ÷ intensity, whatever heart rate does to the pace.
+       - **Same energy:** the same MET-minutes at the pace's METs.
+       - **The yards:** that time at that pace, to 50.
+     - **Your thresholds** (a toggle under the row, closed at first):
+       - **Recent run race:** Mile, 5K, 10K, half or marathon, and a time (h:mm:ss).
+       - **Ride threshold:** mph for an hour.
+       - **Where each threshold comes from:** the race, else your fastest logged run of `runMinMinutes` (20) or more. The typed speed, else your fastest logged ride of `rideMinMinutes` (30) or more. Each is scaled to an hour by Riegel's 1.06. The swim threshold is shown as Training Effect has it (your races, a projection, or your age group's median).
+     - Typing over a logged pace no longer flips to general figures: the same-effort match follows the typed pace, so a slower run gives a slower swim (the gap noted in the first version).
+     - A member short of heart-rate data gets a line under the rows saying what to log.
+   - **Swimming and a longer life:** a short card on what long-term studies link swimming with, labeled "Sources to come · Pending review".
+   - **Draft:** every figure is in `CROSS_TRAINING`, recalled from the 2011 Compendium of Physical Activities while its site and the research sites were unreachable from the dev container. Check them against the published Compendium (or its 2024 update), source the heart-rate offset and the longevity card, then drop the draft labels.
+
 ## Behavior rules worth keeping
 
 - **Time Predictions is hidden for now (since 2026-10-27)**: `RacePredictor.njk`'s card carries `hidden` (`#race-predictor[hidden]` in the CSS), but stays in the page, and `renderPredictor` still runs, because its rows feed Race Goal, Race Splits, Rank and Tier, Age Group Rank and Training Effect's threshold pace. Its notes about your own races are the **Your Strengths** card (`Strengths.njk`, `[data-strengths]`; its own card since 2026-10-27, in Race Splits' place: the headline and detail of the note under a "SCY free · pace per 100 against the 50–54 median" subtitle, hidden without races of your own in the stroke, and while the rankings load); the others (loading, age-group medians, the guest's "add your age and category" prompt, projections) are hidden with it. To restore, drop the attribute.

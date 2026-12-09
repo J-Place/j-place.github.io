@@ -1,0 +1,97 @@
+{# Cross-training (Training Tools, since 2026-12-08): your run and ride
+   against swimming. One suggested swim for each: a pace, a time and about
+   how far, matched to the same effort against your thresholds (Your
+   thresholds), else the same energy (Compendium of Physical Activities
+   METs), with your heart rate in your own swims where the log has it
+   (race-tools.js, crossSuggest). Then what research says about swimming
+   and a long, healthy life.
+   Each activity is a pace or speed and a distance. For members each comes
+   from the Fitness Log by default, as your typical run or ride or one
+   session (Based on, in its status line); typing in a field makes it your
+   own numbers, with Use my log again. Your thresholds are kept in this
+   browser. Filled by race-tools.js (renderCrossTraining); every figure is
+   in its CROSS_TRAINING table, drafts until checked against their
+   sources. #}
+<div class="swim-panel swim-cross" id="cross-training-panel">
+  <div class="swim-panel__band swim-panel__band--blue">
+    {# Where each activity's numbers come from, a line each (run, then
+       ride), above the fields (since 2026-12-09; inside each activity's
+       group before) #}
+    <div class="swim-cross__statuses">
+      <div class="swim-cross__status" id="sd-cross-status-run" data-cross-status="run" hidden></div>
+      <div class="swim-cross__status" id="sd-cross-status-bike" data-cross-status="bike" hidden></div>
+    </div>
+    <div class="swim-swim__fields">
+      <div class="swim-cross__group" role="group" aria-label="Run" aria-describedby="sd-cross-status-run">
+      <div class="swim-cross__pair">
+      <div class="swim-swim__field">
+        <label class="swim-swim__label" for="sd-cross-run">Run pace <span class="swim-swim__optional">(min:sec per mile)</span></label>
+        <input type="text" inputmode="numeric" class="form-control swim-params__number swim-cross__input" id="sd-cross-run" placeholder="7:00" autocomplete="off" data-cross-input="run" aria-describedby="sd-cross-hint">
+      </div>
+      <div class="swim-swim__field">
+        <label class="swim-swim__label" for="sd-cross-run-miles">Run distance <span class="swim-swim__optional">(miles)</span></label>
+        <input type="number" inputmode="decimal" min="0.1" max="200" step="0.1" class="form-control swim-params__number swim-cross__input" id="sd-cross-run-miles" placeholder="3" data-cross-input="runMiles" aria-describedby="sd-cross-hint">
+      </div>
+      </div>
+      </div>
+      <div class="swim-cross__group" role="group" aria-label="Ride" aria-describedby="sd-cross-status-bike">
+      <div class="swim-cross__pair">
+      <div class="swim-swim__field">
+        <label class="swim-swim__label" for="sd-cross-bike">Bike speed <span class="swim-swim__optional">(mph)</span></label>
+        <input type="number" inputmode="decimal" min="1" max="60" step="0.5" class="form-control swim-params__number swim-cross__input" id="sd-cross-bike" placeholder="20" data-cross-input="bike" aria-describedby="sd-cross-hint">
+      </div>
+      <div class="swim-swim__field">
+        <label class="swim-swim__label" for="sd-cross-bike-miles">Bike distance <span class="swim-swim__optional">(miles)</span></label>
+        <input type="number" inputmode="decimal" min="0.5" max="500" step="0.5" class="form-control swim-params__number swim-cross__input" id="sd-cross-bike-miles" placeholder="15" data-cross-input="bikeMiles" aria-describedby="sd-cross-hint">
+      </div>
+      </div>
+      </div>
+    </div>
+    <p class="swim-cross__hint" id="sd-cross-hint" data-st="crossHint" aria-live="polite"></p>
+    {# Your thresholds (since 2026-12-08): what the same-effort match is
+       measured against. A recent run race and a ride threshold speed, each
+       optional (the log's fastest run and ride stand in), and the swim
+       threshold Training Effect uses, shown, not asked. #}
+    <button type="button" class="swim-cross__toggle" aria-expanded="false" aria-controls="sd-cross-thresholds" data-cross-toggle>Your thresholds</button>
+    <div class="swim-cross__more" id="sd-cross-thresholds" hidden>
+      <div class="swim-swim__fields">
+        <div class="swim-cross__group" role="group" aria-label="A recent run race">
+          <div class="swim-swim__field">
+            <label class="swim-swim__label" for="sd-cross-race">Recent run race</label>
+            <select class="form-select swim-cross__select" id="sd-cross-race" data-cross-input="race">
+              <option value="mile">Mile</option>
+              <option value="5k">5K</option>
+              <option value="10k">10K</option>
+              <option value="half">Half marathon</option>
+              <option value="marathon">Marathon</option>
+            </select>
+          </div>
+          <div class="swim-swim__field">
+            <label class="swim-swim__label" for="sd-cross-race-time">Time <span class="swim-swim__optional">(h:mm:ss)</span></label>
+            <input type="text" inputmode="numeric" class="form-control swim-params__number swim-cross__input" id="sd-cross-race-time" placeholder="22:30" autocomplete="off" data-cross-input="raceTime" aria-describedby="sd-cross-hint">
+          </div>
+        </div>
+        <div class="swim-swim__field">
+          <label class="swim-swim__label" for="sd-cross-bike-thr">Ride threshold <span class="swim-swim__optional">(mph for an hour)</span></label>
+          <input type="number" inputmode="decimal" min="1" max="60" step="0.5" class="form-control swim-params__number swim-cross__input" id="sd-cross-bike-thr" placeholder="18" data-cross-input="bikeThr" aria-describedby="sd-cross-hint">
+        </div>
+      </div>
+      <div data-cross-thresholds></div>
+      <button type="button" class="swim-cross__reset" data-cross-clear>Clear my thresholds</button>
+    </div>
+  </div>
+  <div class="swim-panel__band">
+    {# The results as tiles, like Pace and calories' Calorie burn and
+       Training pace (since 2026-12-09): one per activity, its swim's time
+       large, then Swimming and a longer life #}
+    <div class="swim-deck__kpis swim-cross__kpis">
+      <div class="swim-cross__tiles" data-cross-result></div>
+      <div class="swim-kpi swim-cross__life">
+        <span class="swim-kpi__label"><i class="fa-solid fa-heart-pulse swim-kpi__icon--calories" aria-hidden="true"></i>Swimming and a longer life</span>
+        <div data-cross-life></div>
+      </div>
+    </div>
+    <p class="swim-kpi__sub swim-cross__personal" data-st="crossPersonal"></p>
+    <p class="swim-cross__note" data-st="crossNote"></p>
+  </div>
+</div>

@@ -24,7 +24,8 @@ courses: [SCY, SCM, LCM]
 <script src="/js/race-tools.js" defer></script>
 {% endblock %}
 {% block content %}
-{# Training Tools (since 2026-10-27): Training Metrics and Pace and calories, moved from Race Tools
+{# Training Tools (since 2026-10-27): Training Metrics and Pace and calories, moved from Race Tools,
+   and Cross-training (since 2026-12-08)
    (race-tools.njk), whose script, styles, toolbar and modals it shares.
    Your races come along unseen: Training Effect's threshold pace is worked
    out from them. #}
@@ -58,6 +59,13 @@ courses: [SCY, SCM, LCM]
       <section class="swim-deck__section" id="pace-calories" aria-labelledby="your-swim-title">
         <h2 class="swim-deck__eyebrow" id="your-swim-title">Pace and calories</h2>
         {% include "partials/RaceTools/YourSwim.njk" %}
+      </section>
+      {# Cross-training (since 2026-12-08): run pace and bike speed against
+         swimming, by energy and by heart rate, and swimming's link to a
+         longer life #}
+      <section class="swim-deck__section" id="cross-training" aria-labelledby="cross-training-title">
+        <h2 class="swim-deck__eyebrow" id="cross-training-title">Target Swim Pace</h2>
+        {% include "partials/RaceTools/CrossTraining.njk" %}
       </section>
     </div>
 

@@ -2295,6 +2295,8 @@
       // Swims only: FLOG also logs other workouts (ActivityType, since
       // 2026-11-18; 1 is Swimming, and an entry without one is a swim)
       flogLog = entries.filter(function (e) { return (e.ActivityType || 1) === 1; }).map(fromFlog);
+      // Cross-training reads every activity: runs, rides and swims
+      crossEntries = entries;
       render();
     }, function () {
       set('logStatus', 'We couldn’t load your Fitness Log, so Training Metrics can’t show your swims right now.');
@@ -2771,6 +2773,466 @@
     renderSlider(slider, value);
   }
 
+  // ---------- Cross-training (Training Tools, since 2026-12-08) ----------
+
+  // Run pace and bike speed against swimming (CrossTraining.njk): one
+  // suggested swim for each, a pace, a time and about how far (since
+  // 2026-12-08; two cards, Same energy and Same heart rate, before). The
+  // pace (crossSuggest), first that applies:
+  //   - same effort (since 2026-12-08, TrainingPeaks' TSS method): the run's
+  //     intensity is your run threshold pace / its pace (the ride's, its
+  //     speed / your threshold speed, to rideSpeedExponent), and the swim
+  //     at the same intensity is your swim threshold (thresholdPace,
+  //     Training Effect's) / that intensity. Thresholds: a recent run race
+  //     or your fastest logged run, and a typed or logged ride speed, each
+  //     scaled to an hour by Riegel's exponent.
+  //   - else energy: the run's or ride's METs as the freestyle pace with the
+  //     same METs, only between the swim figures' two speeds; past them,
+  //     "1:20/100 yd or faster".
+  // Heart rate, when it applies, is blended in (heartWeight): a line
+  // through your own logged swims' pace against heart rate, read at the
+  // activity's average heart rate less swimHrOffset, only while its pace is
+  // the log's own. The time: the swim with the same training load at the
+  // matched intensity (run and ride intensity squared × hours, swim
+  // intensity cubed, as TSS: swim hours = hours / intensity), or with the
+  // energy method the same MET-minutes.
+  //
+  // DRAFT (2026-12-08): the METs are the 2011 Compendium of Physical
+  // Activities' as recalled while its site was unreachable from the dev
+  // container, and swimHrOffset is a commonly given figure, not yet
+  // sourced. Check each against the published Compendium (or its 2024
+  // update) and the research before members rely on them.
+  var CROSS_TRAINING = {
+    // Running, mph → METs
+    run: [[5, 8.3], [5.2, 9.0], [6, 9.8], [6.7, 10.5], [7, 11.0], [7.5, 11.5], [8, 11.8], [8.6, 12.3], [9, 12.8], [10, 14.5], [11, 16.0], [12, 19.0], [13, 19.8], [14, 23.0]],
+    // Cycling, from mph (up to, not including, the next band) → METs
+    bike: [[0, 4.0], [10, 6.8], [12, 8.0], [14, 10.0], [16, 12.0], [20, 15.8]],
+    // Freestyle laps: easy and vigorous efforts, and two speeds (yd/min → METs)
+    swim: { easy: 5.8, vigorous: 9.8, speeds: [[50, 8.3], [75, 10.0]] },
+    // Heart rate runs lower in the water for the same effort (bpm)
+    swimHrOffset: 10,
+    // Swims with heart rate needed for Same heart rate, and the spread of
+    // their heart rates (bpm)
+    minSwims: 3,
+    // Heart rate's share of the pace, blended in: smaller against your
+    // thresholds (themselves your own), larger against the general energy
+    // figures
+    heartWeight: { threshold: 0.3, energy: 0.7 },
+    minHrSpread: 5,
+    defaultMinutes: 30,
+    // Thresholds: the pace or speed you could hold for an hour, by Riegel's
+    // time-distance exponent from a race or your fastest logged session of
+    // at least these minutes
+    riegel: 1.06,
+    runMinMinutes: 20,
+    rideMinMinutes: 30,
+    // A ride's intensity: (speed / threshold speed) to this power. 1 treats
+    // speed like power, a stand-in until power is logged
+    rideSpeedExponent: 1,
+    // Run races, in miles
+    races: [['mile', 'Mile', 1], ['5k', '5K', 3.10686], ['10k', '10K', 6.21371], ['half', 'Half marathon', 13.1094], ['marathon', 'Marathon', 26.2188]],
+    RUNNING: 3,
+    CYCLING: 5
+  };
+  // The log's entries, every activity (loadLog), for Cross-training
+  var crossEntries = [];
+  // The fields' values; each activity's source ('log' until a field is
+  // typed in, then 'manual') and, from the log, its basis ('typical', the
+  // last weeks' average; 'latest'; or one session's EntryID)
+  var cross = {
+    run: '', runMiles: '', bike: '', bikeMiles: '', race: '5k', raceTime: '', bikeThr: '',
+    source: { run: 'log', bike: 'log' },
+    basis: { run: 'typical', bike: 'typical' }
+  };
+  var CROSS_FIELDS = { run: 'run', runMiles: 'run', bike: 'bike', bikeMiles: 'bike' };
+  var CROSS_THRESHOLDS = ['race', 'raceTime', 'bikeThr'];
+  var CROSS_KIND = { run: { type: 3, one: 'run', many: 'runs' }, bike: { type: 5, one: 'ride', many: 'rides' } };
+
+  function crossEsc(text) {
+    return String(text).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  // Straight-line between the table's points, held at its ends
+  function crossLerp(points, x) {
+    if (x <= points[0][0]) return points[0][1];
+    for (var i = 1; i < points.length; i++) {
+      if (x <= points[i][0]) {
+        var a = points[i - 1], b = points[i];
+        return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+      }
+    }
+    return points[points.length - 1][1];
+  }
+  function bikeMets(mph) {
+    var mets = CROSS_TRAINING.bike[0][1];
+    CROSS_TRAINING.bike.forEach(function (b) { if (mph >= b[0]) mets = b[1]; });
+    return mets;
+  }
+  // "7:00" or "7" → seconds per mile
+  function runPace(text) {
+    var m = /^\s*(\d{1,2})(?::([0-5]?\d))?\s*$/.exec(text || '');
+    return m ? Number(m[1]) * 60 + Number(m[2] || 0) : NaN;
+  }
+  function crossClock(secs) {
+    var s = Math.round(secs);
+    return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+  }
+  // A run's or ride's time: 42:00, or 1:15:00 from an hour
+  function crossDuration(secs) {
+    var s = Math.round(secs), h = Math.floor(s / 3600);
+    return h ? h + ':' + ('0' + Math.floor(s % 3600 / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2) : crossClock(s);
+  }
+  // Minutes in words: "53 minutes", "2 hours 25 minutes"
+  function crossMinutes(min) {
+    var m = Math.round(min), h = Math.floor(m / 60), r = m % 60;
+    var mins = r + ' minute' + (r === 1 ? '' : 's');
+    return h ? h + ' hour' + (h === 1 ? '' : 's') + (r ? ' ' + mins : '') : mins;
+  }
+  function per100(secsPer100yd) {
+    return crossClock(secsPer100yd) + '/100 yd (' + crossClock(secsPer100yd * 1.0936) + '/100 m)';
+  }
+  // The swim pace (seconds per 100 yd) with the same METs, or which side of
+  // the swim figures it falls
+  function swimAt(mets) {
+    var sp = CROSS_TRAINING.swim.speeds, lo = sp[0], hi = sp[sp.length - 1];
+    if (mets < lo[1]) return { below: 6000 / lo[0] };
+    if (mets > hi[1]) return { above: 6000 / hi[0] };
+    var ydPerMin = lo[0] + (hi[0] - lo[0]) * (mets - lo[1]) / (hi[1] - lo[1]);
+    return { pace: 6000 / ydPerMin };
+  }
+
+  // The freestyle METs at a pace (seconds per 100 yd), held at the swim
+  // figures' ends
+  function swimMets(secsPer100) {
+    return crossLerp(CROSS_TRAINING.swim.speeds, 6000 / secsPer100);
+  }
+
+  // The heart-rate line through your logged swims, or why there isn't one
+  function crossHeartFit() {
+    var C = CROSS_TRAINING;
+    var user = USERS[SWIMMER] || {};
+    if (!user.loggedIn || !user.membershipTier) return { why: null };
+    var swims = crossEntries.filter(function (e) { return (e.ActivityType || 1) === 1 && e.HeartRate && e.DistanceYards > 0 && e.DurationMinutes > 0; })
+      .map(function (e) { return { hr: e.HeartRate, pace: e.DurationMinutes * 60 / (e.DistanceYards / 100) }; });
+    if (swims.length < C.minSwims) return { why: 'Log heart rate with ' + (swims.length ? 'a few more swims' : 'your swims') + ', runs and rides to make this personal.' };
+    var hrs = swims.map(function (x) { return x.hr; });
+    var lo = Math.min.apply(null, hrs), hi = Math.max.apply(null, hrs);
+    var n = swims.length, mx = 0, my = 0, sxy = 0, sxx = 0;
+    swims.forEach(function (x) { mx += x.hr / n; my += x.pace / n; });
+    swims.forEach(function (x) { sxy += (x.hr - mx) * (x.pace - my); sxx += (x.hr - mx) * (x.hr - mx); });
+    var slope = sxx ? sxy / sxx : 0;
+    if (hi - lo < C.minHrSpread || slope >= 0) return { why: 'Log heart rate on easy and hard swims alike to make this personal.' };
+    return { n: n, lo: lo, hi: hi, at: function (hr) { return my + slope * (hr - mx); } };
+  }
+
+
+  // "22:30" or "1:45:00" → seconds
+  function crossTime(text) {
+    var m = /^\s*(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)\s*$/.exec(text || '');
+    return m ? Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : NaN;
+  }
+  var crossMiles = function (e) { return e.RawDistanceUnit === 'mi' ? e.RawDistance : e.RawDistanceUnit === 'km' ? e.RawDistance / 1.609344 : 0; };
+  // How far you'd go in an hour, from going `miles` in `secs` (Riegel)
+  function hourMiles(miles, secs) {
+    return miles * Math.pow(3600 / secs, 1 / CROSS_TRAINING.riegel);
+  }
+
+  // Your run threshold: seconds per mile you could hold for an hour, and
+  // where it came from; null without a race or a long enough logged run
+  function runThreshold() {
+    var C = CROSS_TRAINING;
+    var race = C.races.filter(function (r) { return r[0] === cross.race; })[0];
+    var t = crossTime(cross.raceTime);
+    if (race && t > 0) return { pace: 3600 / hourMiles(race[2], t), from: 'your ' + race[1] + ' in ' + crossDuration(t) };
+    var best = null;
+    crossEntries.forEach(function (e) {
+      if (e.ActivityType !== C.RUNNING || !(e.DurationMinutes >= C.runMinMinutes) || !(crossMiles(e) > 0)) return;
+      var h = hourMiles(crossMiles(e), e.DurationMinutes * 60);
+      if (!best || h > best.h) best = { h: h, e: e };
+    });
+    return best ? { pace: 3600 / best.h, from: 'your fastest logged run, ' + Math.round(crossMiles(best.e) * 10) / 10 + ' mi in ' + crossDuration(best.e.DurationMinutes * 60), logged: true } : null;
+  }
+
+  // Your ride threshold: mph you could hold for an hour, typed or from your
+  // fastest logged ride
+  function rideThreshold() {
+    var C = CROSS_TRAINING;
+    var typed = Number(cross.bikeThr);
+    if (cross.bikeThr !== '' && typed > 0) return { mph: typed, from: 'the threshold speed you gave' };
+    var best = null;
+    crossEntries.forEach(function (e) {
+      if (e.ActivityType !== C.CYCLING || !(e.DurationMinutes >= C.rideMinMinutes) || !(crossMiles(e) > 0)) return;
+      var mph = hourMiles(crossMiles(e), e.DurationMinutes * 60);
+      if (!best || mph > best.mph) best = { mph: mph, e: e };
+    });
+    return best ? { mph: best.mph, from: 'your fastest logged ride, ' + Math.round(crossMiles(best.e) * 10) / 10 + ' mi in ' + crossDuration(best.e.DurationMinutes * 60), logged: true } : null;
+  }
+
+  // One suggested swim: { pace, minutes, faster/slower (the pace is a
+  // bound), basis words }. intensity: the activity's, from its threshold, or
+  // null; mets and minutes: the activity's
+  // hr: the activity's heart rate from the log (null for your own numbers);
+  // manual: they're your own numbers, so heart rate isn't used
+  function crossSuggest(intensity, mets, minutes, type, hr, manual, fit, swimThr) {
+    var C = CROSS_TRAINING;
+    var heart = null;
+    if (hr && fit.at) {
+      var target = hr - C.swimHrOffset;
+      if (target >= fit.lo - 5 && target <= fit.hi + 5) heart = fit.at(target);
+    }
+    var heartWords = heart ? ' and your heart rate in ' + fit.n + ' logged swims' : manual && fit.at ? ' (heart rate not used: these are your own numbers)' : '';
+    var blend = function (pace, w) { return heart ? w * heart + (1 - w) * pace : pace; };
+    // Same effort: the swim at the same intensity, for the same load. The
+    // time is from the intensity matched, so the heart rate's pull on the
+    // pace can't stretch it: intensity² × hours (run, ride) = intensity³ ×
+    // swim hours, so swim hours = hours / intensity
+    if (intensity && isFinite(swimThr.pace)) {
+      return {
+        pace: blend(swimThr.pace / intensity, C.heartWeight.threshold),
+        minutes: minutes / intensity,
+        basis: 'The same effort: ' + Math.round(intensity * 100) + '% of your threshold, against your swim threshold of ' + crossClock(swimThr.pace) + '/100 yd (' + swimThr.from + ')' + heartWords + '.'
+      };
+    }
+    // Energy: the swim with the same METs, for the same MET-minutes
+    var energy = swimAt(mets);
+    var p = energy.pace ? blend(energy.pace, C.heartWeight.energy) : heart || energy.above || energy.below;
+    var bound = !energy.pace && !heart;
+    return {
+      pace: p,
+      minutes: minutes * mets / swimMets(p),
+      faster: bound && !!energy.above,
+      slower: bound && !!energy.below,
+      basis: 'The same energy, for swimmers in general' + heartWords + '. Add ' + (type === C.RUNNING ? 'a recent run race' : 'your threshold speed') + ' under Your thresholds to match your effort instead.'
+    };
+  }
+
+  // A swim's time for its tile: "44" min, or "1:47" hours
+  function crossTileTime(min) {
+    var m = Math.round(min);
+    return m < 60 ? { value: String(m), unit: 'min' } : { value: Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2), unit: 'hours' };
+  }
+
+  // One activity's tile, like Calorie burn and Training pace: the activity,
+  // then the swim to match it (pace and yards), what it's based on, and the
+  // swim's time large at the foot. matching: what it matches, "your typical
+  // run (4 runs)"
+  function crossTile(act, label, intensity, mets, minutes, hr, manual, matching, fit, swimThr) {
+    var sw = crossSuggest(intensity, mets, minutes, CROSS_KIND[act].type, hr, manual, fit, swimThr);
+    var yards = Math.round(sw.minutes * 60 / sw.pace * 100 / 50) * 50;
+    var pace = per100(sw.pace) + (sw.faster ? ' or faster' : sw.slower ? ' or slower' : '');
+    var time = crossTileTime(sw.minutes);
+    var icon = act === 'run' ? 'fa-person-running swim-cross__icon--run' : 'fa-person-biking swim-cross__icon--ride';
+    return '<div class="swim-kpi swim-cross__tile">' +
+      '<span class="swim-kpi__label"><i class="fa-solid ' + icon + '" aria-hidden="true"></i>Your ' + CROSS_KIND[act].one + ' as a swim</span>' +
+      '<span class="swim-kpi__sub swim-cross__what">' + crossEsc(label) + '</span>' +
+      '<span class="swim-cross__swim">Swim <strong>' + pace + '</strong>' + (sw.faster || sw.slower ? '' : ', about ' + yards.toLocaleString('en-US') + ' yd') + '</span>' +
+      '<span class="swim-cross__basis">Matching ' + crossEsc(matching) + '. ' + crossEsc(sw.basis) + '</span>' +
+      '<span class="swim-kpi__value swim-kpi__value--lg">' + (sw.faster || sw.slower ? '<span class="swim-cross__about">about</span>' : '') + time.value + '<span class="swim-kpi__unit">' + time.unit + '</span></span>' +
+    '</div>';
+  }
+
+  // Your thresholds, under their link: where each one comes from
+  function renderThresholds(run, ride, swimThr) {
+    var C = CROSS_TRAINING;
+    var line = function (what, value, from) { return '<li><b>' + what + ':</b> ' + (value ? value + ' <span class="swim-cross__basis">from ' + crossEsc(from) + '</span>' : '<span class="swim-cross__basis">' + from + '</span>') + '</li>'; };
+    return '<ul class="swim-cross__thresholds">' +
+      line('Run', run && crossClock(run.pace) + '/mile for an hour', run ? run.from : 'add a recent race, or log a run of 20 minutes or more') +
+      line('Ride', ride && Math.round(ride.mph * 10) / 10 + ' mph for an hour', ride ? ride.from : 'add your threshold speed, or log a ride of 30 minutes or more') +
+      line('Swim', isFinite(swimThr.pace) && crossClock(swimThr.pace) + '/100 yd for about 30 minutes', isFinite(swimThr.pace) ? swimThr.from + ', as Training Effect uses' : 'not known yet') +
+    '</ul>';
+  }
+
+  // Is the visitor a member (whose Fitness Log we read)?
+  function crossMember() {
+    var user = USERS[SWIMMER] || {};
+    return !!(user.loggedIn && user.membershipTier);
+  }
+  // A logged session's day: "Sun, Nov 30"
+  function crossDay(iso) {
+    var p = iso.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+  // An activity's logged sessions with a distance and time, newest first
+  function crossSessions(act) {
+    return crossEntries.filter(function (e) { return e.ActivityType === CROSS_KIND[act].type && e.DurationMinutes > 0 && crossMiles(e) > 0; })
+      .sort(function (a, b) { return a.Date < b.Date ? 1 : a.Date > b.Date ? -1 : (b.EntryID || 0) - (a.EntryID || 0); });
+  }
+  // What the log says for an activity, by its basis: { mph, miles, hr,
+  // label }, or null with no sessions. Typical: the last weeks' distance
+  // over time, the average distance and heart rate; one session: its own
+  // (its heart rate, else the average).
+  function crossFromLog(act) {
+    var list = crossSessions(act), k = CROSS_KIND[act];
+    if (!list.length) return null;
+    var withHr = list.filter(function (e) { return e.HeartRate; });
+    var avgHr = withHr.length ? withHr.reduce(function (t, e) { return t + e.HeartRate; }, 0) / withHr.length : null;
+    var basis = cross.basis[act];
+    var one = basis === 'latest' ? list[0] : basis === 'typical' ? null : list.filter(function (e) { return String(e.EntryID) === String(basis); })[0];
+    if (one) return { mph: crossMiles(one) / (one.DurationMinutes / 60), miles: crossMiles(one), hr: one.HeartRate || avgHr, label: 'your ' + k.one + ' on ' + crossDay(one.Date) };
+    var miles = list.reduce(function (t, e) { return t + crossMiles(e); }, 0);
+    var mins = list.reduce(function (t, e) { return t + e.DurationMinutes; }, 0);
+    return { mph: miles / (mins / 60), miles: miles / list.length, hr: avgHr, label: 'your typical ' + k.one + ' (' + list.length + ' ' + (list.length === 1 ? k.one : k.many) + ')' };
+  }
+  // Fills an activity's fields from the log while its source is the log
+  function crossFill(act) {
+    if (cross.source[act] !== 'log') return;
+    var from = crossFromLog(act);
+    if (!from) return;
+    if (act === 'run') {
+      cross.run = crossClock(3600 / from.mph);
+      cross.runMiles = String(Math.round(from.miles * 10) / 10);
+    } else {
+      cross.bike = String(Math.round(from.mph * 2) / 2);
+      cross.bikeMiles = String(Math.round(from.miles * 2) / 2);
+    }
+  }
+  // An activity's status line: from the log (with Based on), your own
+  // numbers (with Use my log again), or how to fill it from the log
+  function crossStatus(act) {
+    var k = CROSS_KIND[act], list = crossSessions(act);
+    if (!crossMember()) return '';
+    // Each line starts with its activity, since the lines sit together
+    var name = '<span class="swim-cross__act">' + (act === 'run' ? 'Run' : 'Ride') + '</span>';
+    if (!list.length) return name + '<span>Log ' + k.many + ' in your Fitness Log to fill this in automatically, or type your own.</span>';
+    if (cross.source[act] === 'manual') {
+      return name + '<span><b>Your numbers</b></span><button type="button" class="swim-cross__reset" data-cross-reset="' + act + '">Use my log again</button>';
+    }
+    var basis = cross.basis[act];
+    var options = [['typical', 'Your typical ' + k.one + ' (' + list.length + ' ' + (list.length === 1 ? k.one : k.many) + ')'], ['latest', 'Your latest ' + k.one + ', ' + crossDay(list[0].Date)]]
+      .concat(list.slice(0, 10).map(function (e) { return [String(e.EntryID), crossDay(e.Date) + ' · ' + Math.round(crossMiles(e) * 10) / 10 + ' mi in ' + crossDuration(e.DurationMinutes * 60)]; }));
+    var id = 'sd-cross-basis-' + act;
+    return name + '<span><b>From your Fitness Log</b></span>' +
+      '<label class="swim-cross__basis-label" for="' + id + '">Based on</label>' +
+      '<select class="form-select swim-cross__select swim-cross__select--basis" id="' + id + '" data-cross-basis="' + act + '">' +
+        options.map(function (o) { return '<option value="' + crossEsc(o[0]) + '"' + (o[0] === String(basis) ? ' selected' : '') + '>' + crossEsc(o[1]) + '</option>'; }).join('') +
+      '</select>';
+  }
+  // What the row matches: the log's basis, or the numbers you typed
+  function crossMatching(act) {
+    if (cross.source[act] === 'log') {
+      var from = crossFromLog(act);
+      if (from) return from.label;
+    }
+    return 'the ' + CROSS_KIND[act].one + ' you entered';
+  }
+
+  // Your thresholds, kept in this browser for each swimmer (paces and
+  // distances aren't: they come from the log each visit)
+  function crossThresholdKey() {
+    return 'swimDeck.cross.thresholds.' + SWIMMER;
+  }
+  function loadThresholds() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(crossThresholdKey()) || 'null');
+      if (saved) CROSS_THRESHOLDS.forEach(function (k) { if (typeof saved[k] === 'string') cross[k] = saved[k]; });
+    } catch (e) {}
+  }
+  function saveThresholds() {
+    try {
+      var keep = {};
+      CROSS_THRESHOLDS.forEach(function (k) { keep[k] = cross[k]; });
+      if (!keep.raceTime && !keep.bikeThr) localStorage.removeItem(crossThresholdKey());
+      else localStorage.setItem(crossThresholdKey(), JSON.stringify(keep));
+    } catch (e) {}
+  }
+
+  function renderCrossTraining() {
+    var panel = document.getElementById('cross-training-panel');
+    if (!panel) return;
+    var C = CROSS_TRAINING;
+    crossFill('run');
+    crossFill('bike');
+    // Status lines are redrawn; keep focus on a Based on or Use my log
+    // again control that had it
+    var focused = document.activeElement;
+    var refocus = focused && (focused.getAttribute('data-cross-basis') ? '[data-cross-basis="' + focused.getAttribute('data-cross-basis') + '"]' : focused.getAttribute('data-cross-reset') ? 'input[data-cross-input="' + (focused.getAttribute('data-cross-reset') === 'run' ? 'run' : 'bike') + '"]' : null);
+    ['run', 'bike'].forEach(function (act) {
+      var el = panel.querySelector('[data-cross-status="' + act + '"]');
+      var html = crossStatus(act);
+      el.innerHTML = html;
+      el.hidden = !html;
+    });
+    var member = crossMember();
+    var hint = !member && !cross.run && !cross.bike ? 'Type a run pace or a bike speed, with how far you go.' : '';
+    panel.querySelectorAll('[data-cross-input]').forEach(function (el) {
+      var key = el.getAttribute('data-cross-input');
+      if (el !== document.activeElement && el.value !== cross[key]) el.value = cross[key];
+    });
+    var items = [];
+    var fit = crossHeartFit();
+    var run = runThreshold(), ride = rideThreshold(), swimThr = thresholdPace('SCY');
+    panel.querySelector('[data-cross-thresholds]').innerHTML = renderThresholds(run, ride, swimThr);
+    var badRace = cross.raceTime && !(crossTime(cross.raceTime) > 0);
+    // Each activity's time: its distance at its pace, else defaultMinutes.
+    // Heart rate only while its pace is the log's own (not typed over).
+    var secs = runPace(cross.run), runMiles = Number(cross.runMiles);
+    if (isFinite(secs) && secs > 0) {
+      var runMin = runMiles > 0 ? runMiles * secs / 60 : C.defaultMinutes;
+      items.push(crossTile('run', (runMiles > 0 ? runMiles + ' mi at ' + crossClock(secs) + '/mile, ' + crossDuration(runMin * 60) : crossClock(secs) + '/mile, for ' + C.defaultMinutes + ' minutes'), run ? run.pace / secs : null, crossLerp(C.run, 3600 / secs), runMin, cross.source.run === 'log' && crossFromLog('run') ? crossFromLog('run').hr : null, cross.source.run === 'manual', crossMatching('run'), fit, swimThr));
+    }
+    var mph = Number(cross.bike), bikeMiles = Number(cross.bikeMiles);
+    if (cross.bike !== '' && mph > 0) {
+      var bikeMin = bikeMiles > 0 ? bikeMiles / mph * 60 : C.defaultMinutes;
+      items.push(crossTile('bike', (bikeMiles > 0 ? bikeMiles + ' mi at ' + mph + ' mph, ' + crossDuration(bikeMin * 60) : mph + ' mph, for ' + C.defaultMinutes + ' minutes'), ride ? Math.pow(mph / ride.mph, C.rideSpeedExponent) : null, bikeMets(mph), bikeMin, cross.source.bike === 'log' && crossFromLog('bike') ? crossFromLog('bike').hr : null, cross.source.bike === 'manual', crossMatching('bike'), fit, swimThr));
+    }
+    panel.querySelector('[data-cross-result]').innerHTML = items.length ? items.join('') :
+      '<div class="swim-kpi swim-cross__tile"><span class="swim-kpi__label"><i class="fa-solid fa-person-swimming" aria-hidden="true"></i>Your swim equivalent</span><span class="swim-kpi__sub">Type a run pace or a bike speed above to see the swim that matches it.</span></div>';
+    set('crossPersonal', items.length && fit.why ? fit.why : '');
+    panel.querySelector('[data-cross-life]').innerHTML =
+      '<p class="swim-cross__life-text">Large studies that follow adults for years link regular swimming with a lower risk of dying early than being inactive, with benefits like those of running and walking. It’s easy on the joints, so it’s a sport many people keep up for life.</p>' +
+      '<p class="swim-kpi__sub">Sources to come · Pending review</p>';
+    var bad = cross.run && !(isFinite(secs) && secs > 0);
+    set('crossHint', bad ? 'Write the run pace as minutes and seconds per mile, like 7:00.' : badRace ? 'Write the race time as minutes and seconds, or hours, minutes and seconds, like 22:30 or 1:45:00.' : hint);
+    // Last, so a field taking focus has already been filled
+    if (refocus) { var again = panel.querySelector(refocus); if (again) again.focus(); }
+    set('crossNote', 'Estimates. With your thresholds, each swim matches the run’s or ride’s effort and training load, the way coaches’ training-stress scores compare sports. Without them, it burns about the same energy (the Compendium of Physical Activities’ METs, draft figures being checked). Where your log has heart rate, your own swims count too (heart rate runs about ' + C.swimHrOffset + ' bpm lower in the water). A ride’s threshold is by speed, a stand-in for power.');
+  }
+
+  var crossToggle = document.querySelector('[data-cross-toggle]');
+  if (crossToggle) crossToggle.addEventListener('click', function () {
+    var open = crossToggle.getAttribute('aria-expanded') !== 'true';
+    crossToggle.setAttribute('aria-expanded', String(open));
+    document.getElementById('sd-cross-thresholds').hidden = !open;
+  });
+  // Typing in an activity's field makes it your own numbers; a threshold
+  // field saves your thresholds
+  document.querySelectorAll('[data-cross-input]').forEach(function (el) {
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () {
+      var key = el.getAttribute('data-cross-input');
+      cross[key] = el.value.trim();
+      if (CROSS_FIELDS[key]) cross.source[CROSS_FIELDS[key]] = 'manual';
+      if (CROSS_THRESHOLDS.indexOf(key) >= 0) saveThresholds();
+      renderCrossTraining();
+    });
+  });
+  // Based on, Use my log again and Clear (drawn by renderCrossTraining)
+  var crossPanel = document.getElementById('cross-training-panel');
+  if (crossPanel) {
+    crossPanel.addEventListener('change', function (e) {
+      var act = e.target.getAttribute && e.target.getAttribute('data-cross-basis');
+      if (!act) return;
+      cross.basis[act] = e.target.value;
+      cross.source[act] = 'log';
+      renderCrossTraining();
+    });
+    crossPanel.addEventListener('click', function (e) {
+      var reset = e.target.closest('[data-cross-reset]');
+      if (reset) {
+        cross.source[reset.getAttribute('data-cross-reset')] = 'log';
+        renderCrossTraining();
+        set('crossHint', 'Back to your Fitness Log.');
+        return;
+      }
+      if (e.target.closest('[data-cross-clear]')) {
+        cross.raceTime = '';
+        cross.bikeThr = '';
+        saveThresholds();
+        renderCrossTraining();
+        set('crossHint', 'Thresholds cleared: back to your fastest logged run and ride.');
+      }
+    });
+  }
+  loadThresholds();
+
   // ---------- Effort slider ----------
 
   // A range input, 1 to 10. Not rated (''): faded with no thumb, and
@@ -2977,6 +3439,7 @@
       renderStatus();
       renderTraining();
       renderMetrics();
+      renderCrossTraining();
     }
     // Add to Log, on both pages
     renderLogForm();
