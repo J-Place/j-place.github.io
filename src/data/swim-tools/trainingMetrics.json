@@ -218,353 +218,52 @@
     {
       "id": "workout.prompt",
       "binding": "default",
-      "basis": [
-        "lanemate-event-plans",
-        "griffin-2020"
-      ],
+      "basis": ["lanemate-event-plans", "griffin-2020"],
       "rule": "Workout Generator's 'Describe your workout' box: the swimmer's own words set the controls, by the phrases below (matched whole, longest first; a phrase after no, not or without is skipped). A number with yards or meters (or 2k) is the distance. Otherwise words like short and long move along the ladder from the default distance, a step each; getting back into swimming is a step shorter and Basic focus, as a returning swimmer should build up gradually (griffin-2020). The ladder spans the library's own workouts (2,150 to 3,650 yards, measured 2026-11-23) and a little below, since every rung builds within workout.distanceTolerance. Anything not mentioned keeps its current setting; strokes, focuses and courses the library doesn't have yet are named, not set.",
       "params": {
-        "ladder": [
-          1000,
-          1500,
-          2000,
-          2500,
-          3000,
-          3500,
-          4000
-        ],
+        "ladder": [1000, 1500, 2000, 2500, 3000, 3500, 4000],
         "distance": [
-          {
-            "step": -2,
-            "phrases": [
-              "very short",
-              "really short",
-              "super short",
-              "very quick",
-              "really quick",
-              "tiny"
-            ]
-          },
-          {
-            "step": -1,
-            "phrases": [
-              "shorter",
-              "short",
-              "quick",
-              "quicker",
-              "brief",
-              "small",
-              "smaller",
-              "less distance",
-              "lighter"
-            ]
-          },
-          {
-            "step": 1,
-            "phrases": [
-              "longer",
-              "long",
-              "bigger",
-              "more distance",
-              "big"
-            ]
-          },
-          {
-            "step": 2,
-            "phrases": [
-              "very long",
-              "really long",
-              "super long",
-              "huge"
-            ]
-          }
+          { "step": -2, "phrases": ["very short", "really short", "super short", "very quick", "really quick", "tiny"] },
+          { "step": -1, "phrases": ["shorter", "short", "quick", "quicker", "brief", "small", "smaller", "less distance", "lighter"] },
+          { "step": 1, "phrases": ["longer", "long", "bigger", "more distance", "big"] },
+          { "step": 2, "phrases": ["very long", "really long", "super long", "huge"] }
         ],
-        "returning": {
-          "step": -1,
-          "fitness": "aerobic",
-          "phrases": [
-            "getting back",
-            "get back",
-            "coming back",
-            "came back",
-            "back into swimming",
-            "back in the pool",
-            "back to swimming",
-            "returning",
-            "return to swimming",
-            "out of shape",
-            "haven't swum",
-            "havent swum",
-            "haven't been swimming",
-            "havent been swimming",
-            "been a while",
-            "it's been a while",
-            "rusty",
-            "beginner",
-            "new to swimming",
-            "just starting",
-            "first time",
-            "after a break",
-            "time off",
-            "out of the water",
-            "deconditioned"
-          ]
-        },
+        "returning": { "step": -1, "fitness": "aerobic", "phrases": ["getting back", "get back", "coming back", "came back", "back into swimming", "back in the pool", "back to swimming", "returning", "return to swimming", "out of shape", "haven't swum", "havent swum", "haven't been swimming", "havent been swimming", "been a while", "it's been a while", "rusty", "beginner", "new to swimming", "just starting", "first time", "after a break", "time off", "out of the water", "deconditioned"] },
         "fitness": [
-          {
-            "id": "race",
-            "phrases": [
-              "race pace",
-              "race-pace",
-              "race prep",
-              "meet prep",
-              "racing"
-            ]
-          },
-          {
-            "id": "speed",
-            "phrases": [
-              "speed",
-              "sprint",
-              "sprints",
-              "sprinting",
-              "fast",
-              "faster",
-              "high intensity",
-              "high-intensity",
-              "hard",
-              "intense",
-              "all out",
-              "all-out"
-            ]
-          },
-          {
-            "id": "conditioning",
-            "phrases": [
-              "conditioning",
-              "threshold",
-              "tempo",
-              "short rest",
-              "challenging",
-              "moderate"
-            ]
-          },
-          {
-            "id": "aerobic",
-            "phrases": [
-              "aerobic",
-              "endurance",
-              "easy",
-              "easier",
-              "steady",
-              "relaxed",
-              "recovery",
-              "gentle",
-              "base",
-              "basic",
-              "low intensity",
-              "low-intensity",
-              "distance work"
-            ]
-          }
+          { "id": "race", "phrases": ["race pace", "race-pace", "race prep", "meet prep", "racing"] },
+          { "id": "speed", "phrases": ["speed", "sprint", "sprints", "sprinting", "fast", "faster", "high intensity", "high-intensity", "hard", "intense", "all out", "all-out"] },
+          { "id": "conditioning", "phrases": ["conditioning", "threshold", "tempo", "short rest", "challenging", "moderate"] },
+          { "id": "aerobic", "phrases": ["aerobic", "endurance", "easy", "easier", "steady", "relaxed", "recovery", "gentle", "base", "basic", "low intensity", "low-intensity", "distance work"] }
         ],
         "stroke": [
-          {
-            "id": "free",
-            "phrases": [
-              "freestyle",
-              "free style",
-              "free",
-              "front crawl",
-              "crawl"
-            ]
-          },
-          {
-            "id": "back",
-            "phrases": [
-              "backstroke",
-              "back stroke"
-            ]
-          },
-          {
-            "id": "breast",
-            "phrases": [
-              "breaststroke",
-              "breast stroke",
-              "breast"
-            ]
-          },
-          {
-            "id": "fly",
-            "phrases": [
-              "butterfly",
-              "fly"
-            ]
-          },
-          {
-            "id": "im",
-            "phrases": [
-              "individual medley",
-              "im",
-              "all four strokes",
-              "all strokes",
-              "mixed strokes"
-            ]
-          }
+          { "id": "free", "phrases": ["freestyle", "free style", "free", "front crawl", "crawl"] },
+          { "id": "back", "phrases": ["backstroke", "back stroke"] },
+          { "id": "breast", "phrases": ["breaststroke", "breast stroke", "breast"] },
+          { "id": "fly", "phrases": ["butterfly", "fly"] },
+          { "id": "im", "phrases": ["individual medley", "im", "all four strokes", "all strokes", "mixed strokes"] }
         ],
         "focus": [
-          {
-            "id": "stroke-im",
-            "phrases": [
-              "stroke work",
-              "stroke and im"
-            ]
-          },
-          {
-            "id": "open-water",
-            "phrases": [
-              "open water",
-              "open-water",
-              "lake",
-              "ocean",
-              "sea"
-            ]
-          },
-          {
-            "id": "triathlon",
-            "phrases": [
-              "triathlon",
-              "triathlete",
-              "tri training",
-              "ironman"
-            ]
-          }
+          { "id": "stroke-im", "phrases": ["stroke work", "stroke and im"] },
+          { "id": "open-water", "phrases": ["open water", "open-water", "lake", "ocean", "sea"] },
+          { "id": "triathlon", "phrases": ["triathlon", "triathlete", "tri training", "ironman"] }
         ],
         "drillAmount": [
-          {
-            "id": "none",
-            "phrases": [
-              "no drills",
-              "no drill",
-              "without drills",
-              "skip drills",
-              "skip the drills",
-              "zero drills",
-              "just swimming",
-              "just swim"
-            ]
-          },
-          {
-            "id": "light",
-            "phrases": [
-              "light drills",
-              "few drills",
-              "a few drills",
-              "some drills",
-              "little drill",
-              "a little drill",
-              "less drill",
-              "fewer drills"
-            ]
-          },
-          {
-            "id": "heavy",
-            "phrases": [
-              "lots of drills",
-              "lots of drill",
-              "a lot of drills",
-              "heavy drills",
-              "drill heavy",
-              "drill-heavy",
-              "more drills",
-              "more drill",
-              "technique",
-              "form work"
-            ]
-          },
-          {
-            "id": "moderate",
-            "phrases": [
-              "moderate drills",
-              "drills"
-            ]
-          }
+          { "id": "none", "phrases": ["no drills", "no drill", "without drills", "skip drills", "skip the drills", "zero drills", "just swimming", "just swim"] },
+          { "id": "light", "phrases": ["light drills", "few drills", "a few drills", "some drills", "little drill", "a little drill", "less drill", "fewer drills"] },
+          { "id": "heavy", "phrases": ["lots of drills", "lots of drill", "a lot of drills", "heavy drills", "drill heavy", "drill-heavy", "more drills", "more drill", "technique", "form work"] },
+          { "id": "moderate", "phrases": ["moderate drills", "drills"] }
         ],
         "skills": [
-          {
-            "id": "kick + body position",
-            "phrases": [
-              "kick",
-              "kicking",
-              "body position",
-              "streamline"
-            ]
-          },
-          {
-            "id": "timing",
-            "phrases": [
-              "timing",
-              "rhythm"
-            ]
-          },
-          {
-            "id": "pull",
-            "phrases": [
-              "pull",
-              "pulling",
-              "catch"
-            ]
-          }
+          { "id": "kick + body position", "phrases": ["kick", "kicking", "body position", "streamline"] },
+          { "id": "timing", "phrases": ["timing", "rhythm"] },
+          { "id": "pull", "phrases": ["pull", "pulling", "catch"] }
         ],
         "course": [
-          {
-            "id": "SCY",
-            "phrases": [
-              "short course yards",
-              "scy",
-              "yards",
-              "yard",
-              "yds",
-              "25 yard pool",
-              "25-yard pool"
-            ]
-          },
-          {
-            "id": "SCM",
-            "phrases": [
-              "short course meters",
-              "short course metres",
-              "scm",
-              "meters",
-              "metres",
-              "meter",
-              "metre",
-              "25 meter pool",
-              "25-meter pool"
-            ]
-          },
-          {
-            "id": "LCM",
-            "phrases": [
-              "long course meters",
-              "long course",
-              "lcm",
-              "50 meter pool",
-              "50-meter pool",
-              "olympic pool"
-            ]
-          }
+          { "id": "SCY", "phrases": ["short course yards", "scy", "yards", "yard", "yds", "25 yard pool", "25-yard pool"] },
+          { "id": "SCM", "phrases": ["short course meters", "short course metres", "scm", "meters", "metres", "meter", "metre", "25 meter pool", "25-meter pool"] },
+          { "id": "LCM", "phrases": ["long course meters", "long course", "lcm", "50 meter pool", "50-meter pool", "olympic pool"] }
         ],
-        "minutes": [
-          "minute",
-          "minutes",
-          "min",
-          "mins",
-          "hour",
-          "hours",
-          "an hour",
-          "half hour"
-        ]
+        "minutes": ["minute", "minutes", "min", "mins", "hour", "hours", "an hour", "half hour"]
       }
     },
     {
@@ -641,6 +340,24 @@
       "binding": "default",
       "basis": ["knechtle-2019"],
       "rule": "Check a goal time against USMS results for the swimmer's age group and sex (Top Times / time standards already in Swim Tools) and say if it's unusually ambitious."
+    },
+    {
+      "id": "strokeCheck.rank",
+      "binding": "default",
+      "basis": ["stroke-check-causes"],
+      "rule": "Stroke Check (members only): from where it hurts, the stroke and, optionally, when in the stroke, up to maxCauses stroke causes from data/strokeCheck.json. A cause must match the area and, when one is chosen, the stroke; it ranks by phase match (a cause with no phases fits any time, at half), then its weight. The warning signs always come first. Causes and warning signs not yet reviewed by a USMS coach are labeled Pending review, and production leaves them out; until the warning signs are reviewed, production shows no causes at all. The Describe box reads the swimmer's words for it, by the areas', strokes' and phases' phrases, only when a pain word is near.",
+      "params": {
+        "maxCauses": 5,
+        "score": { "phase": 2, "weight": 1 },
+        "pain": ["hurts", "hurt", "hurting", "pain", "painful", "sore", "ache", "aches", "aching", "achy", "twinge", "injured", "injury", "tweak", "tweaked", "strain", "strained"]
+      }
+    },
+    {
+      "id": "strokeCheck.ease",
+      "binding": "default",
+      "basis": ["stroke-check-causes", "lanemate-event-plans"],
+      "rule": "Stroke Check's “Build a workout around this”, only when the swimmer chooses it: the workout leaves out the equipment the shown causes say to avoid, prefers USMS coaches' sets that use their drills, and takes the top cause's drill amount. Nothing changes until the swimmer chooses it, and Undo puts the workout back.",
+      "params": { "preferDrills": 3 }
     }
   ]
 }

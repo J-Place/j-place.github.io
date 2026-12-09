@@ -1,0 +1,147 @@
+{
+  "about": "Stroke Check's content (docs/swim-tools-app.md, Stroke Check; contract docs/api/stroke-check.schema.json). Members only. Each cause and warning sign cites reference ids from trainingReferences.json in its basis and is reviewed once by a USMS coach (reviewed.by and date); the site labels the rest \"Pending review\" and production hides them. SEED (2026-12-08): drafted from general coaching knowledge while usms.org and research sites were unreachable from the dev container, so every basis is empty (sources needed). Source each entry against usms.org articles and published research, then review, before members see it.",
+  "notAdvice": "Stroke Check suggests stroke changes that often help. It isn't medical advice and can't tell you what's wrong. If pain keeps coming back, see a doctor or physical therapist.",
+  "redFlags": {
+    "title": "Stop swimming and see a doctor or physical therapist if:",
+    "items": [
+      { "id": "sharp", "text": "The pain is sharp, or gets worse each time you swim.", "basis": [], "reviewed": { "by": "", "date": "" } },
+      { "id": "numb", "text": "You have numbness, tingling or weakness in your arm, hand, leg or foot.", "basis": [], "reviewed": { "by": "", "date": "" } },
+      { "id": "rest", "text": "It hurts at rest or wakes you at night.", "basis": [], "reviewed": { "by": "", "date": "" } },
+      { "id": "swelling", "text": "There's swelling, bruising, or a joint that feels unstable or locks.", "basis": [], "reviewed": { "by": "", "date": "" } },
+      { "id": "event", "text": "It started with a fall, a pop or a sudden injury.", "basis": [], "reviewed": { "by": "", "date": "" } },
+      { "id": "lasting", "text": "It hasn't eased after a week or two of lighter swimming.", "basis": [], "reviewed": { "by": "", "date": "" } }
+    ]
+  },
+  "areas": [
+    { "id": "shoulder", "label": "Shoulder", "phrases": ["shoulder", "shoulders", "rotator cuff", "swimmer's shoulder"] },
+    { "id": "neck", "label": "Neck", "phrases": ["neck", "stiff neck"] },
+    { "id": "lower-back", "label": "Lower back", "phrases": ["lower back", "low back", "back hurts", "my back", "sore back", "back pain"] },
+    { "id": "knee", "label": "Knee", "phrases": ["knee", "knees", "breaststroke knee"] },
+    { "id": "hip", "label": "Hip or groin", "phrases": ["hip", "hips", "groin"] },
+    { "id": "elbow", "label": "Elbow", "phrases": ["elbow", "elbows"] },
+    { "id": "wrist", "label": "Wrist or hand", "phrases": ["wrist", "wrists", "hand", "hands"] },
+    { "id": "ankle", "label": "Ankle or foot", "phrases": ["ankle", "ankles", "foot", "feet", "calf", "calves", "cramp"] }
+  ],
+  "strokes": [
+    { "id": "free", "label": "Freestyle", "phrases": ["freestyle", "free", "front crawl", "crawl"] },
+    { "id": "back", "label": "Backstroke", "phrases": ["backstroke", "back stroke"] },
+    { "id": "breast", "label": "Breaststroke", "phrases": ["breaststroke", "breast stroke", "breast"] },
+    { "id": "fly", "label": "Butterfly", "phrases": ["butterfly", "fly"] }
+  ],
+  "phases": [
+    { "id": "entry", "label": "Hand entry and catch", "phrases": ["entry", "enter", "enters", "reach", "reaching", "catch"] },
+    { "id": "pull", "label": "Pull", "phrases": ["pull", "pulling", "underwater pull", "push phase"] },
+    { "id": "recovery", "label": "Arm recovery", "phrases": ["recovery", "recover", "arm over"] },
+    { "id": "breathing", "label": "Breathing", "phrases": ["breathe", "breathing", "breath", "turn my head"] },
+    { "id": "kick", "label": "Kick", "phrases": ["kick", "kicking", "whip kick", "dolphin kick", "flutter kick"] },
+    { "id": "turns", "label": "Turns and push-offs", "phrases": ["turn", "turns", "flip turn", "flip turns", "push off", "push-off", "wall"] },
+    { "id": "after", "label": "After swimming", "phrases": ["after swimming", "after practice", "afterwards", "next day"] }
+  ],
+  "causes": [
+    {
+      "id": "free-crossover-entry",
+      "areas": ["shoulder"],
+      "strokes": ["free"],
+      "phases": ["entry", "pull"],
+      "weight": 0.9,
+      "headline": "Your hand crosses the middle line when it enters",
+      "why": "A hand that enters in front of your head, or past it, pinches the front of the shoulder as you reach and then pull.",
+      "check": "Have a lanemate watch you swim toward them, or film from the end of the lane: your hands should enter in line with your shoulders, not in front of your nose.",
+      "fix": "Enter wide, as if your hands were at 11 and 1 on a clock face, then reach straight ahead.",
+      "drills": ["stroke-count"],
+      "ease": { "avoidEquipment": [], "drillAmount": "moderate" },
+      "basis": [],
+      "reviewed": { "by": "", "date": "" }
+    },
+    {
+      "id": "free-dropped-elbow",
+      "areas": ["shoulder", "elbow"],
+      "strokes": ["free", "fly"],
+      "phases": ["pull"],
+      "weight": 0.8,
+      "headline": "You pull with a dropped elbow or a straight arm",
+      "why": "Pulling with the elbow lower than the hand pushes water down instead of back, and puts the strain on the front of the shoulder.",
+      "check": "Early in the pull your fingertips should point at the bottom before your elbow bends past them. If your arm sweeps down straight, the elbow is dropping.",
+      "fix": "Bend at the elbow early and press back with your whole forearm, elbow high, as if reaching over a barrel.",
+      "drills": ["closed-fist"],
+      "ease": { "avoidEquipment": ["pull-buoy"], "drillAmount": "moderate" },
+      "basis": [],
+      "reviewed": { "by": "", "date": "" }
+    },
+    {
+      "id": "free-flat-recovery",
+      "areas": ["shoulder"],
+      "strokes": ["free", "back"],
+      "phases": ["recovery"],
+      "weight": 0.7,
+      "headline": "You swim flat, without rotating, so your arm recovers wide and low",
+      "why": "Without body roll, the shoulder has to lift the arm out of the water on its own at an awkward angle, stroke after stroke.",
+      "check": "Each stroke your hips and shoulders should roll together, enough to show one shoulder out of the water. If your chest stays flat to the bottom, you aren't rotating.",
+      "fix": "Roll from the hips with each stroke and let your arm swing over relaxed, elbow leading.",
+      "drills": ["stroke-and-roll", "over-under"],
+      "ease": { "avoidEquipment": [], "drillAmount": "moderate" },
+      "basis": [],
+      "reviewed": { "by": "", "date": "" }
+    },
+    {
+      "id": "free-one-side-breathing",
+      "areas": ["shoulder", "neck"],
+      "strokes": ["free"],
+      "phases": ["breathing"],
+      "weight": 0.6,
+      "headline": "You always breathe to the same side",
+      "why": "Breathing to one side only means one shoulder does the long, supporting reach every time you turn to breathe, and the neck always turns the same way.",
+      "check": "Count how often you breathe to each side over a length. If it's always the same side, the load is lopsided.",
+      "fix": "Mix in breathing every third stroke, so you breathe to both sides.",
+      "drills": ["breathing-pattern", "stroke-and-roll"],
+      "ease": { "avoidEquipment": [], "drillAmount": "moderate" },
+      "basis": [],
+      "reviewed": { "by": "", "date": "" }
+    },
+    {
+      "id": "free-head-lift-breath",
+      "areas": ["neck", "lower-back", "shoulder"],
+      "strokes": ["free"],
+      "phases": ["breathing"],
+      "weight": 0.8,
+      "headline": "You lift your head to breathe instead of turning it",
+      "why": "Lifting the head bends the neck back, drops the hips and makes the lower back arch to keep you level.",
+      "check": "When you breathe, one goggle should stay in the water. If both goggles come out, or your chin points forward, you're lifting.",
+      "fix": "Turn your head with your body roll, keeping one goggle in the water and the top of your head pointing down the lane.",
+      "drills": ["stroke-and-roll", "breathing-pattern"],
+      "ease": { "avoidEquipment": [], "drillAmount": "moderate" },
+      "basis": [],
+      "reviewed": { "by": "", "date": "" }
+    },
+    {
+      "id": "breast-wide-knees",
+      "areas": ["knee"],
+      "strokes": ["breast"],
+      "phases": ["kick"],
+      "weight": 0.9,
+      "headline": "Your knees spread wide and your feet whip out in the kick",
+      "why": "A very wide knee position with a hard outward whip of the feet twists the inner knee every kick.",
+      "check": "Watch your knees as you draw your heels up: they should stay about hip-width apart, with the feet turned out wider than the knees.",
+      "fix": "Keep your knees hip-width, draw your heels toward your seat, then push back and around with the soles of your feet.",
+      "drills": [],
+      "ease": { "avoidEquipment": [], "drillAmount": "light" },
+      "basis": [],
+      "reviewed": { "by": "", "date": "" }
+    },
+    {
+      "id": "fly-arched-breath",
+      "areas": ["lower-back", "neck"],
+      "strokes": ["fly"],
+      "phases": ["breathing", "kick"],
+      "weight": 0.7,
+      "headline": "You arch your back to lift high for the breath",
+      "why": "Lifting your head and chest high to breathe bends the lower back hard on every stroke.",
+      "check": "Your chin should skim the water as you breathe. If your shoulders and chest rise well out of the water, you're lifting too high.",
+      "fix": "Breathe forward and low, chin near the surface, and let the dolphin kick move you forward rather than up.",
+      "drills": ["one-arm-fly", "uwk-arms-by-side"],
+      "ease": { "avoidEquipment": [], "drillAmount": "moderate" },
+      "basis": [],
+      "reviewed": { "by": "", "date": "" }
+    }
+  ]
+}

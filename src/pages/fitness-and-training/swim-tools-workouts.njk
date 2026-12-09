@@ -29,7 +29,9 @@ breadcrumbs:
 {% endblock %}
 {% block content %}
 <section class="section section-full swim-tools-host">
-  <div class="usms-container p-tb-10">
+  {# p-b-50: production's bottom padding for a page that ends on a box, as the
+     confirmation layout uses; the footer adds no space of its own #}
+  <div class="usms-container p-t-10 p-b-50">
     <div data-usms-component="SwimTools" data-view="workouts" data-default-persona="{{ swimmerId }}"></div>
   </div>
 </section>

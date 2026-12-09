@@ -108,6 +108,7 @@ Beyond the primer's swims-only log:
 - `km`, for other activities' distances.
 - **Swim the Nile, Swim the Atlantic and Swim Around the World**, beside Go the Distance and the Virtual Championships.
 - **Sign up, Remove yourself and Re-enter** on Events (`PUT /api/flog/events/{EventID}`, mockup only).
+- **A link to Swim Tools' Stroke Check** on the log and edit forms ("Did something hurt while you swam? Check your stroke"): it opens Workout Generator's "Something hurts?" panel. FLOG keeps no pain data; an idea, not a spec. In a FLOG-only snapshot the link leaves the snapshot.
 - **Go the Distance's milestone awards** (`GET /api/flog/gtd-awards`): USMS sells them through SwimOutlet, and in the legacy FLOG an awards graphic leads to them. `{ years, logBy, askBy, contact }`: each year is `{ year, eventId, totalYards, logging, awards }`, and each award `{ miles, title, items, url, earned, earnedDate }` (`earnedDate` is MM/DD, the day the running total reached it). `logging` is false once a year's swims no longer count (after January 10).
 
 Also not in the primer's data, but worked out on the page from what's there:
