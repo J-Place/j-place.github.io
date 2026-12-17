@@ -658,7 +658,9 @@
 
   // view: getEvents; progress: getGtdProgress; swum: { year, lifetime }
   // swim yards; monthly: { rows, unit } when the swimmer is in Go the
-  // Distance; awards: getGtdAwards, or null
+  // Distance; awards: getGtdAwards, or null. Since 2026-12-17 Go the
+  // Distance's cards are one group (its event, Monthly progress, Awards),
+  // and the challenges a row of their own below it.
   function renderEvents(view, progress, swum, monthly, awards) {
     function shown(e) { return e.Series !== 'vc'; }
     var current = (view.current || []).filter(shown);
@@ -670,13 +672,20 @@
     function progressOf(e) {
       return progress.filter(function (p) { return p.eventId === e.EventID; })[0] || null;
     }
+    function isGtd(e) { return e.Series === 'gtd'; }
+    function cards(events) {
+      return events.length ? '<ul class="flog-events">' + events.map(function (e) {
+        return renderEvent(e, year, current.indexOf(e) >= 0, progressOf(e), swum, awards);
+      }).join('') + '</ul>' : '';
+    }
     return (none ? '<p class="flog-events__lead">You’re not signed up for a virtual event yet. Join one and swim it on your own schedule.</p>' : '') +
       '<div class="flog-errors" data-errors tabindex="-1" hidden></div>' +
-      '<ul class="flog-events">' + list.map(function (e) {
-        return renderEvent(e, year, current.indexOf(e) >= 0, progressOf(e), swum, awards);
-      }).join('') + '</ul>' +
-      (monthly ? renderMonthlyProgress(monthly.rows, monthly.unit, year) : '') +
-      renderAwards(awards) +
+      '<div class="flog-events__gtd">' +
+        cards(list.filter(isGtd)) +
+        (monthly ? renderMonthlyProgress(monthly.rows, monthly.unit, year) : '') +
+        renderAwards(awards) +
+      '</div>' +
+      cards(list.filter(function (e) { return !isGtd(e); })) +
       (past.length
         ? '<section class="flog-card flog-past" aria-labelledby="flog-past-title">' +
             '<h2 class="flog-card__title" id="flog-past-title">Past events</h2>' +

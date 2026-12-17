@@ -789,6 +789,37 @@
   }
 }
 
+/* Go the Distance's group (since 2026-12-17): its event card, then Monthly
+   progress beside it on wide screens, then Awards across. The challenges'
+   row follows. The event card's list sits in the group's first cell. */
+.flog-events__gtd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--flog-space-4);
+  margin-bottom: var(--flog-space-5);
+}
+
+.flog .flog-events__gtd > .flog-monthly,
+.flog .flog-events__gtd > .flog-awards {
+  max-width: none;
+  margin: 0;
+}
+
+@media (min-width: 992px) {
+  .flog-events__gtd {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .flog-events__gtd > .flog-events {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flog .flog-events__gtd > .flog-awards {
+    grid-column: 1 / -1;
+  }
+}
+
 .flog .flog-events > .flog-event {
   display: flex;
   flex-direction: column;
