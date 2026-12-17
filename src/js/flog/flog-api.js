@@ -127,7 +127,8 @@ window.FlogApi = (function () {
     },
 
     // Progress in each distance event the swimmer is in (Bonfire's
-    // gtdProgress): [{ eventId, eventTitle, eventResultsURL, totalYards,
+    // gtdProgress; Go the Distance this year's swims, a challenge every
+    // swim ever logged): [{ eventId, eventTitle, eventResultsURL, totalYards,
     // goalYards, goalRawDistance, goalUnit, latestMilestone: { title, date }
     // or null, nextMilestone: { title, distanceYards } or null }].
     // GET /api/flog/gtd-progress

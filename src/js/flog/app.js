@@ -263,8 +263,9 @@
   // ---------- Render functions ----------
 
   // One workout: on the calendar, on a day. A swim leads with its distance
-  // and course; another activity with its name and any distance.
-  function renderWorkout(w) {
+  // and course; another activity with its name and any distance. compact
+  // (the week): no details and no pencil.
+  function renderWorkout(w, compact) {
     var swim = isSwim(w);
     var course = courseOf(w.RawDistanceCourse);
     var meta = [];
@@ -281,15 +282,16 @@
         (w.RawDistance != null ? '<span class="flog-swim__amount">' + esc(formatRaw(w)) + '</span>' : '');
     return '<li class="flog-swim' + (swim ? '' : ' flog-swim--other') + '">' +
       '<a class="flog-swim__link" href="' + pageUrl('edit-swim', { id: w.EntryID }) + '">' +
-        '<span class="flog-swim__top">' + top + icon('pencil', 'flog-swim__edit') + '</span>' +
+        '<span class="flog-swim__top">' + top + (compact ? '' : icon('pencil', 'flog-swim__edit')) + '</span>' +
         '<span class="flog-swim__meta">' + meta.join('<span aria-hidden="true"> · </span>') + '</span>' +
-        (w.Details ? '<span class="flog-swim__details">' + esc(w.Details) + '</span>' : '') +
+        (w.Details && !compact ? '<span class="flog-swim__details">' + esc(w.Details) + '</span>' : '') +
         '<span class="visually-hidden">Edit this activity</span>' +
       '</a>' +
     '</li>';
   }
 
-  // One day: its workouts, or a way to log one
+  // One day: its workouts, or a way to log one. options: long (a month's
+  // picked day: the full date); compact (the week's workouts, renderWorkout)
   function renderDay(date, workouts, options) {
     var isToday = date === today();
     var past = date <= today();
@@ -297,7 +299,7 @@
       ? '<h3 class="flog-day__title">' + esc(longDate(date)) + (isToday ? ' <span class="flog-badge">Today</span>' : '') + '</h3>'
       : '<h3 class="flog-day__title"><span class="flog-day__name">' + DAY_NAMES[parseDate(date).getDay()].slice(0, 3) + '</span> <span class="flog-day__date">' + esc(shortDate(date)) + '</span>' + (isToday ? ' <span class="flog-badge">Today</span>' : '') + '</h3>';
     var body = workouts.length
-      ? '<ul class="flog-day__swims">' + workouts.map(renderWorkout).join('') + '</ul>'
+      ? '<ul class="flog-day__swims">' + workouts.map(function (w) { return renderWorkout(w, options && options.compact); }).join('') + '</ul>'
       : '<p class="flog-day__none">' + (past ? 'No activity' : '') + '</p>';
     var add = past
       ? '<a class="flog-day__add" href="' + pageUrl('log-swim', { date: date }) + '">' + icon('plus') + 'Log an activity' + '<span class="visually-hidden"> on ' + esc(longDate(date)) + '</span></a>'
@@ -316,7 +318,7 @@
     var days = [];
     for (var i = 0; i < 7; i++) {
       var date = addDays(start, i);
-      days.push(renderDay(date, workoutsOn(entries, date)));
+      days.push(renderDay(date, workoutsOn(entries, date), { compact: true }));
     }
     return '<ol class="flog-week">' + days.join('') + '</ol>';
   }
@@ -357,7 +359,7 @@
             return '<span class="flog-month__dist' + (isSwim(w) ? '' : ' flog-month__dist--other') + '">' +
               icon('act-' + a.icon, 'flog-month__icon') +
               '<span class="flog-month__name">' + esc(a.name) + '</span>' +
-              (amount ? '<span class="flog-month__amount">' + esc(amount.number) + (isSwim(w) ? '' : '<span class="flog-month__unit"> ' + esc(amount.unit) + '</span>') + '</span>' : '') +
+              (amount ? '<span class="flog-month__amount">' + esc(amount.number) + '<span class="flog-month__unit"> ' + esc(amount.unit) + '</span></span>' : '') +
             '</span>';
           }).join('') + '</span>' : '') +
         '</button>' +
@@ -411,8 +413,10 @@
   }
 
   // The virtual events: Go the Distance (a yearly goal in miles that this
-  // year's swims count toward) and the Virtual Championships. Signed up:
-  // where you stand; not: what it is and a way in.
+  // year's swims count toward) and the challenges (Nile, Atlantic, Around
+  // the World: every swim ever logged counts). Signed up: where you stand;
+  // not: what it is and a way in. No Virtual Championships card (since
+  // 2026-12-17); its past results still list.
   // Events (since 2026-11-23): this year's virtual events, each with Sign up,
   // Remove yourself (after a confirm) and Re-enter, then past years'
   // results, the latest five and Show more. view: GET /events' { events, past }.
@@ -420,39 +424,111 @@
   var EVENT_NAME = { gtd: 'Go the Distance', nile: 'Swim the Nile', atlantic: 'Swim the Atlantic', world: 'Swim Around the World', vc: 'Virtual Championships' };
   var EVENT_PITCH = {
     gtd: function (year) { return 'Set your own distance goal for ' + year + ' and watch your logged swims add up toward it.'; },
-    nile: function (year, e) { return 'Swim the length of the Nile, ' + number(e.GoalRawDistance) + ' miles, in ' + year + '.'; },
-    atlantic: function (year, e) { return 'Swim across the Atlantic, ' + number(e.GoalRawDistance) + ' miles, in ' + year + '.'; },
-    world: function (year, e) { return 'Swim around the world, ' + number(e.GoalRawDistance) + ' miles, in ' + year + '.'; },
+    nile: function (year, e) { return 'Swim the length of the Nile, ' + number(e.GoalRawDistance) + ' miles.'; },
+    atlantic: function (year, e) { return 'Swim across the Atlantic, ' + number(e.GoalRawDistance) + ' miles.'; },
+    world: function (year, e) { return 'Swim around the world, ' + number(e.GoalRawDistance) + ' miles.'; },
     vc: function () { return 'Swim the championship events in your own pool or open water during the event window, then submit your results to see how you place.'; }
   };
+
+  // A share of a goal as a percentage: whole numbers, rounded down so 100%
+  // means done; one decimal under 1%, so a start shows
+  function percentText(share) {
+    var pct = share * 100;
+    if (pct > 0 && pct < 1) return (Math.floor(pct * 10) / 10) + '%';
+    return Math.floor(pct) + '%';
+  }
+
+  // A challenge's map (challenge-maps.js, from scripts/flog-maps.mjs): the
+  // Nile, the Atlantic or the globe in blues, the route as a thin line, and
+  // the part swum as a thick one with a marker at its end. share: 0 to 1, or
+  // null (not signed up: the route alone). The text beside it says the same,
+  // so the picture is hidden from screen readers. Globe: the route's first
+  // half is the front, the second the back, drawn as if seen through.
+  var MAP_CAPTION = {
+    nile: 'From the Kagera’s source, through Lake Victoria, to the Mediterranean',
+    atlantic: 'Cape Cod to Lisbon',
+    world: 'Around the equator'
+  };
+  function renderChallengeMap(series, share) {
+    var m = window.FlogChallengeMaps && window.FlogChallengeMaps[series];
+    if (!m) return '';
+    var on = share != null;
+    var pct = on ? Math.max(0, Math.min(100, share * 100)) : 0;
+    // The route, and the part swum through the route's points at each
+    // whole percent, from..to (0–100)
+    function line(d, cls, from, to) {
+      var done = to - from >= 1 ? 'M' + m.marks.slice(from, to + 1).join('L') : '';
+      return '<path class="flog-map__route ' + cls + '" d="' + d + '" vector-effect="non-scaling-stroke"/>' +
+        (done ? '<path class="flog-map__done" d="' + done + '" vector-effect="non-scaling-stroke"/>' : '');
+    }
+    function dot(xy, cls) {
+      var d = '" d="M' + xy[0] + ',' + xy[1] + 'h0" vector-effect="non-scaling-stroke"/>';
+      return (cls === 'flog-map__marker' ? '<path class="flog-map__halo' + d : '') + '<path class="' + cls + d;
+    }
+    var n = Math.floor(pct);
+    var at = m.marks[n];
+    var svg = '<svg class="flog-map__svg" viewBox="' + m.viewBox + '" aria-hidden="true" focusable="false">';
+    if (series === 'world') {
+      var back = n > 50;
+      svg += '<path class="flog-map__water" d="' + m.sphere + '"/>' +
+        '<path class="flog-map__grid" d="' + m.graticule + '" vector-effect="non-scaling-stroke"/>' +
+        '<path class="flog-map__land" d="' + m.land + '" vector-effect="non-scaling-stroke"/>' +
+        '<g class="flog-map__back">' + line(m.routeBack, '', 50, Math.max(50, n)) + (on && back ? dot(at, 'flog-map__marker') : '') + '</g>' +
+        line(m.route, '', 0, Math.min(50, n)) +
+        dot(m.marks[0], 'flog-map__start') +
+        (on && !back ? dot(at, 'flog-map__marker') : '');
+    } else {
+      svg += '<rect class="flog-map__water" width="100%" height="100%"/>' +
+        '<path class="flog-map__land" d="' + m.land + '" vector-effect="non-scaling-stroke"/>' +
+        (m.lakes ? '<path class="flog-map__lake" d="' + m.lakes + '" vector-effect="non-scaling-stroke"/>' : '') +
+        (m.rivers ? '<path class="flog-map__river" d="' + m.rivers + '" vector-effect="non-scaling-stroke"/>' : '') +
+        line(m.route, series === 'atlantic' ? 'flog-map__route--sea' : '', 0, n) +
+        dot(m.marks[0], 'flog-map__start') +
+        dot(m.marks[100], 'flog-map__finish') +
+        (on && n > 0 && n < 100 ? dot(at, 'flog-map__marker') : '');
+    }
+    svg += '</svg>';
+    return '<figure class="flog-map flog-map--' + series + '">' + svg +
+      '<figcaption class="flog-map__caption">' + esc(MAP_CAPTION[series]) + '</figcaption></figure>';
+  }
 
   // A milestone line: the latest reached and the next to go
   function milestoneText(p) {
     var parts = [];
-    if (p.latestMilestone) parts.push('Reached ' + esc(p.latestMilestone.title) + ' on ' + esc(p.latestMilestone.date));
+    if (p.latestMilestone) parts.push('Reached ' + esc(p.latestMilestone.title) + (p.latestMilestone.date ? ' on ' + esc(p.latestMilestone.date) : ''));
     if (p.nextMilestone) parts.push('next: ' + esc(p.nextMilestone.title));
     var text = parts.join(', ');
     return text ? text.charAt(0).toUpperCase() + text.slice(1) + '.' : '';
   }
 
   // One event's card. e: an event (Bonfire's shape; Series is which one);
-  // signedUp: it's in current; progress: its gtdProgress row; yearYards:
-  // this year's swims, for the pitch; awards: getGtdAwards, or null (Go the
+  // signedUp: it's in current; progress: its gtdProgress row (this year's
+  // swims for Go the Distance, lifetime for a challenge); swum: { year,
+  // lifetime } yards, for the pitch; awards: getGtdAwards, or null (Go the
   // Distance's card shows the award earned, linked to the Awards card below)
-  function renderEvent(e, year, signedUp, progress, yearYards, awards) {
+  function renderEvent(e, year, signedUp, progress, swum, awards) {
     var distance = e.GoalUnit === 'mi';
+    var gtd = e.Series === 'gtd';
     var body;
     if (signedUp) {
-      body = '<p class="flog-event__status">' + icon('check-circle') + 'You’re signed up for ' + year + '.</p>';
+      body = '<p class="flog-event__status">' + icon('check-circle') + 'You’re signed up' + (gtd ? ' for ' + year : '') + '.</p>';
       if (distance && progress) {
         var miles = progress.totalYards / 1760;
         var share = Math.min(1, progress.totalYards / progress.goalYards);
         var milestones = milestoneText(progress);
-        body += '<p class="flog-event__progress"><strong>' + esc(distanceText(miles, 'mi')) + '</strong> of ' + number(progress.goalRawDistance) + ' miles</p>' +
-          '<div class="flog-meter" role="img" aria-label="' + Math.round(share * 100) + '% of your goal"><span class="flog-meter__fill" style="width: ' + (share * 100).toFixed(1) + '%"></span></div>' +
+        var ofGoal = esc(distanceText(miles, 'mi')) + ' of ' + number(progress.goalRawDistance) + ' miles';
+        // Go the Distance leads with the miles (each swimmer's own goal); a
+        // challenge with how far along (its distance is the same for all)
+        body += (gtd
+          ? '<p class="flog-event__progress"><strong>' + esc(distanceText(miles, 'mi')) + '</strong> of ' + number(progress.goalRawDistance) + ' miles</p>'
+          : '<p class="flog-event__progress"><strong>' + esc(percentText(share)) + '</strong> complete</p>' +
+            '<p class="flog-event__distance">' + ofGoal + '</p>') +
+          (gtd
+            ? '<div class="flog-meter" role="img" aria-label="' + Math.round(share * 100) + '% of your goal"><span class="flog-meter__fill" style="width: ' + (share * 100).toFixed(1) + '%"></span></div>'
+            : renderChallengeMap(e.Series, share)) +
           (milestones ? '<p class="flog-event__milestone">' + icon('flag') + milestones + '</p>' : '') +
           (e.Series === 'gtd' ? renderAwardBadge(awards, '#awards') : '') +
-          '<p class="flog-event__note">Every swim you log this year counts, pool and open water.</p>';
+          '<p class="flog-event__note">' + (gtd ? 'Every swim you log this year counts' : 'Every swim you’ve ever logged counts') + ', pool and open water.</p>';
       } else {
         body += '<p class="flog-event__note">Swim your events in your own pool or open water during the event window, then submit your results.</p>';
       }
@@ -467,11 +543,12 @@
         '</div>';
     } else {
       var verb = e.Removed ? 'Re-enter' : 'Sign up';
-      var already = yearYards / 1760;
+      var already = (gtd ? swum.year : swum.lifetime) / 1760;
       body = (e.Removed ? '<p class="flog-event__status flog-event__status--out">You removed yourself from this event.</p>' : '') +
         '<p class="flog-event__pitch">' + EVENT_PITCH[e.Series](year, e) +
-          (distance ? ' Every swim you log counts, pool and open water' + (already ? ': you’ve swum ' + esc(distanceText(already, 'mi')) + ' miles this year already.' : '.') : '') +
-        '</p>';
+          (distance ? ' Every swim you' + (gtd ? ' log' : '’ve ever logged') + ' counts, pool and open water' + (already ? ': you’ve swum ' + esc(distanceText(already, 'mi')) + ' miles' + (gtd ? ' this year' : '') + ' already.' : '.') : '') +
+        '</p>' +
+        (distance && !gtd ? renderChallengeMap(e.Series, null) : '');
       body += e.Series === 'gtd'
         ? '<form class="flog-event__join" data-event-form="' + e.EventID + '"' + (e.Removed ? ' data-reenter' : '') + ' novalidate>' +
             '<div class="flog-field">' +
@@ -579,12 +656,13 @@
     '</section>';
   }
 
-  // view: getEvents; progress: getGtdProgress; yearYards: this year's
-  // swims; monthly: { rows, unit } when the swimmer is in Go the Distance;
-  // awards: getGtdAwards, or null
-  function renderEvents(view, progress, yearYards, monthly, awards) {
-    var current = view.current || [];
-    var list = current.concat(view.available || []);
+  // view: getEvents; progress: getGtdProgress; swum: { year, lifetime }
+  // swim yards; monthly: { rows, unit } when the swimmer is in Go the
+  // Distance; awards: getGtdAwards, or null
+  function renderEvents(view, progress, swum, monthly, awards) {
+    function shown(e) { return e.Series !== 'vc'; }
+    var current = (view.current || []).filter(shown);
+    var list = current.concat((view.available || []).filter(shown));
     var past = view.past || [];
     var year = parseDate(today()).getFullYear();
     var none = !current.length;
@@ -595,7 +673,7 @@
     return (none ? '<p class="flog-events__lead">You’re not signed up for a virtual event yet. Join one and swim it on your own schedule.</p>' : '') +
       '<div class="flog-errors" data-errors tabindex="-1" hidden></div>' +
       '<ul class="flog-events">' + list.map(function (e) {
-        return renderEvent(e, year, current.indexOf(e) >= 0, progressOf(e), yearYards, awards);
+        return renderEvent(e, year, current.indexOf(e) >= 0, progressOf(e), swum, awards);
       }).join('') + '</ul>' +
       (monthly ? renderMonthlyProgress(monthly.rows, monthly.unit, year) : '') +
       renderAwards(awards) +
@@ -1279,15 +1357,15 @@
   // Events: the virtual events, signed up, removed or neither. Signing up
   // here is the mockup's; in production it's the event's registration.
   function events() {
-    // The events, their progress, this year's swims and, in Go the
-    // Distance, its months (in the Totals default unit)
+    // The events, their progress, this year's and lifetime swims and, in Go
+    // the Distance, its months (in the Totals default unit)
     function fetchAll() {
       var awards = api.getGtdAwards().catch(function () { return null; });
       return Promise.all([api.getEvents(), api.getGtdProgress(), api.getTotals(today()), api.getPreferences(), awards]).then(function (r) {
         var gtd = r[0].current.filter(function (e) { return e.Series === 'gtd'; })[0];
         var months = gtd ? api.getMonthlyProgress(gtd.EventID).catch(function () { return null; }) : null;
         return Promise.resolve(months).then(function (rows) {
-          return { view: r[0], progress: r[1], yearYards: r[2].year.TotalYards, monthly: rows ? { rows: rows, unit: r[3].UserDefaultDistance } : null, awards: r[4] };
+          return { view: r[0], progress: r[1], swum: { year: r[2].year.TotalYards, lifetime: r[2].lifetime.TotalYards }, monthly: rows ? { rows: rows, unit: r[3].UserDefaultDistance } : null, awards: r[4] };
         });
       });
     }
@@ -1296,7 +1374,7 @@
       fetchAll().then(draw, function () { showError(app, load); });
     }
     function draw(d) {
-      done(app, renderEvents(d.view, d.progress, d.yearYards, d.monthly, d.awards));
+      done(app, renderEvents(d.view, d.progress, d.swum, d.monthly, d.awards));
     }
     function save(id, value, flash) {
       api.saveEvent(id, value).then(fetchAll).then(function (d) {

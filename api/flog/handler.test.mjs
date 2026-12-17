@@ -247,6 +247,9 @@ test('gtd-progress: this year’s swims against the goal, and the milestones', a
   await call('PUT', '/api/flog/events/226', { body: { SignedUp: true } });
   const rows = await (await call('GET', '/api/flog/gtd-progress')).json();
   assert.deepEqual(rows.map(r => [r.eventId, r.nextMilestone.title]), [[26, '75 Miles'], [226, '100 Miles']]);
+  // A challenge counts every swim ever logged, the legacy log's included
+  assert.equal(rows[1].totalYards, 30000 + 92760);
+  assert.deepEqual(rows[1].latestMilestone, { title: '50 Miles', date: '11/07/2026' });
   assert.deepEqual(await (await call('GET', '/api/flog/gtd-progress', { swimmer: 'SHARK' })).json(), []);
 });
 

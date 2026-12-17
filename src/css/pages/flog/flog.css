@@ -451,6 +451,11 @@
   font-size: var(--flog-text-sm);
 }
 
+.flog-week:not(.flog-month__picked) .flog-swim__meta {
+  font-size: 12px;
+  line-height: 14px;
+}
+
 .flog-swim__details {
   display: -webkit-box;
   overflow: hidden;
@@ -656,8 +661,7 @@
   height: 10px;
 }
 
-.flog-month__name,
-.flog-month__unit {
+.flog-month__name {
   display: none;
 }
 
@@ -828,6 +832,121 @@
 .flog-event__progress strong {
   color: var(--flog-secondary);
   font-size: var(--flog-text-xl);
+}
+
+/* A challenge's map: water, land, the route thin and the part swum thick.
+   Strokes don't scale (vector-effect), so they're in screen pixels; a
+   dot is a zero-length path with a round cap. */
+.flog-map {
+  margin: var(--flog-space-3) 0;
+  text-align: center;
+}
+
+.flog-map__svg {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--flog-radius);
+}
+
+.flog-map--world .flog-map__svg {
+  max-width: 220px;
+  border-radius: 0;
+}
+
+.flog-map__water {
+  fill: var(--flog-map-water);
+}
+
+.flog-map__grid {
+  fill: none;
+  stroke: var(--flog-map-grid);
+  stroke-width: 0.5px;
+}
+
+.flog-map__land {
+  fill: var(--flog-map-land);
+  stroke: var(--flog-map-coast);
+  stroke-width: 0.75px;
+}
+
+.flog-map__lake {
+  fill: var(--flog-map-water);
+  stroke: var(--flog-map-route);
+  stroke-width: 0.75px;
+}
+
+.flog-map__river {
+  fill: none;
+  stroke: var(--flog-map-route);
+  stroke-width: 1px;
+}
+
+.flog-map__route,
+.flog-map__done {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.flog-map__route {
+  stroke: var(--flog-map-route);
+  stroke-width: 1.5px;
+}
+
+.flog-map__route--sea.flog-map__route {
+  stroke-dasharray: 4 3;
+}
+
+.flog-map__done {
+  stroke: var(--flog-primary);
+  stroke-width: 5px;
+}
+
+.flog-map__back {
+  opacity: 0.35;
+}
+
+.flog-map__start,
+.flog-map__finish,
+.flog-map__marker {
+  stroke-linecap: round;
+}
+
+.flog-map__start {
+  stroke: var(--flog-secondary);
+  stroke-width: 7px;
+}
+
+.flog-map__finish {
+  stroke: var(--flog-secondary);
+  stroke-width: 9px;
+}
+
+.flog-map__halo {
+  stroke: var(--flog-on-color);
+  stroke-width: 14px;
+  stroke-linecap: round;
+}
+
+.flog-map__marker {
+  stroke: var(--flog-secondary);
+  stroke-width: 9px;
+}
+
+.flog-map__caption {
+  margin-top: var(--flog-space-2);
+  color: var(--flog-muted-text);
+  font-size: var(--flog-text-sm);
+}
+
+/* A challenge's miles, under its percentage */
+.flog-event__distance {
+  margin: calc(var(--flog-space-2) * -1) 0 var(--flog-space-2) !important;
+  color: var(--flog-muted-text);
+  font-size: var(--flog-text-sm);
 }
 
 .flog-meter {
@@ -1882,10 +2001,6 @@ a.flog-gtd__award .flog-icon,
     content: " ";
   }
 
-  .flog-month__unit {
-    display: inline;
-  }
-
   .flog-totals {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1944,9 +2059,5 @@ a.flog-gtd__award .flog-icon,
 
   .flog-week:not(.flog-month__picked) .flog-swim__distance {
     font-size: var(--flog-text);
-  }
-
-  .flog-week:not(.flog-month__picked) .flog-swim__details {
-    -webkit-line-clamp: 2;
   }
 }

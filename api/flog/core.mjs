@@ -344,29 +344,39 @@ function yearSwims(record, date, year = date.slice(0, 4)) {
   return record.entries.filter(e => isSwim(e) && e.Date.slice(0, 4) === String(year) && e.Date <= date).sort(byDateAsc);
 }
 
-// The day (MM/DD) a running total of `swims` reached `yards`
-function dateReached(swims, yards) {
+// The day (MM/DD, or MM/DD/YYYY with withYear) a running total of
+// `swims` reached `yards`; null when it was reached before them (yards <= 0)
+function dateReached(swims, yards, withYear) {
+  if (yards <= 0) return null;
   let run = 0;
   const at = swims.find(e => (run += e.DistanceYards) >= yards - 0.01);
-  return at ? at.Date.slice(5, 7) + '/' + at.Date.slice(8, 10) : null;
+  return at ? at.Date.slice(5, 7) + '/' + at.Date.slice(8, 10) + (withYear ? '/' + at.Date.slice(0, 4) : '') : null;
 }
 
-// Progress in each distance event the swimmer is in: this year's swims
-// against the goal, and the milestones either side of the total. The
-// milestones are GTD_MILESTONES plus the goal itself; the latest carries
-// the day (MM/DD) the running total reached it.
+// Progress in each distance event the swimmer is in, and the milestones
+// either side of the total. Go the Distance counts this year's swims; the
+// challenges (Nile, Atlantic, Around the World) count every swim ever
+// logged, the legacy log's (prior) included. The milestones are
+// GTD_MILESTONES plus the goal itself; the latest carries the day the
+// running total reached it (MM/DD, or MM/DD/YYYY for a lifetime total;
+// null when it was reached in the legacy log).
 export function gtdProgress(record, date) {
   const mine = record.events || {};
   const year = Number(date.slice(0, 4));
-  const swims = yearSwims(record, date);
-  const totalYards = round2(swims.reduce((t, e) => t + e.DistanceYards, 0));
+  const yearOnly = yearSwims(record, date);
+  const allSwims = record.entries.filter(e => isSwim(e) && e.Date <= date).sort(byDateAsc);
+  const priorYards = (record.prior && record.prior.TotalYards) || 0;
   return DISTANCE_EVENTS.filter(s => (mine[s] || {}).SignedUp).map(series => {
+    const lifetime = series !== 'gtd';
+    const swims = lifetime ? allSwims : yearOnly;
+    const base = lifetime ? priorYards : 0;
+    const totalYards = round2(base + swims.reduce((t, e) => t + e.DistanceYards, 0));
     const goal = goalOf(series, mine[series]);
     const steps = [...new Set(GTD_MILESTONES.concat(goal ? [goal] : []))].sort((a, b) => a - b);
     const reached = steps.filter(m => m * YARDS_PER.mi <= totalYards);
     const latest = reached[reached.length - 1];
     const next = steps.find(m => m * YARDS_PER.mi > totalYards);
-    const latestMilestone = latest == null ? null : { title: latest + ' Miles', date: dateReached(swims, latest * YARDS_PER.mi) };
+    const latestMilestone = latest == null ? null : { title: latest + ' Miles', date: dateReached(swims, latest * YARDS_PER.mi - base, lifetime) };
     return {
       eventId: eventId(series, year),
       eventTitle: year + ' ' + EVENT_NAMES[series],

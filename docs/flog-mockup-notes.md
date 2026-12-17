@@ -40,6 +40,7 @@ Everything else in the snapshot is the site's chrome, which you already have.
   - `renderMonthlyProgress`
   - `renderAwards` and `renderAward`
   - `renderGtdCard` and `renderAwardBadge`
+  - `renderChallengeMap` (from `js/flog/challenge-maps.js`, generated)
   - `renderPreferences`
 - `js/flog/flog-api.js`: the **only** place that knows where data comes from. Every function returns a Promise and uses FLOG's field names. Each function's comment names the REST call it stands for (for example `GET /api/flog/entries?from=&to=`). Today it calls our own mockup API (below). Replace this one file with however the real FLOG serves its data, and the pages don't change.
 - The icons are Lucide, as one inline SVG sprite at the top of each page (`#flog-i-*`).
@@ -106,7 +107,7 @@ These are **new, optional fields**. A swim without them is complete.
 Beyond the primer's swims-only log:
 - **Other activities** (`ActivityType`, see Data): USMS added them back during prototyping. The primer says the log is always swimming, so the real data may not support them.
 - `km`, for other activities' distances.
-- **Swim the Nile, Swim the Atlantic and Swim Around the World**, beside Go the Distance and the Virtual Championships.
+- **Swim the Nile, Swim the Atlantic and Swim Around the World**, beside Go the Distance. Their progress is lifetime (since 2026-12-17): every swim ever logged, the legacy log's included, so `gtdProgress`'s `totalYards` is lifetime for them and a milestone's `date` is MM/DD/YYYY (null when it was reached in the legacy log). Go the Distance's stays this year's. The primer's gtdProgress doesn't say which. A challenge's card leads with the percentage done (rounded down, one decimal under 1%), the miles under it, since its distance is the same for everyone; Go the Distance's leads with the miles toward the swimmer's own goal. Since 2026-12-17 a challenge's card has a map in place of the bar: the Nile, the Atlantic or a globe, in blues, with the route thin and the part swum thick (signed out of it: the route alone). The routes are ours; USMS hasn't said where each challenge goes.
 - **Sign up, Remove yourself and Re-enter** on Events (`PUT /api/flog/events/{EventID}`, mockup only).
 - **A link to Swim Tools' Stroke Check** on the log and edit forms ("Did something hurt while you swam? Check your stroke"): it opens Workout Generator's "Something hurts?" panel. FLOG keeps no pain data; an idea, not a spec. In a FLOG-only snapshot the link leaves the snapshot.
 - **Go the Distance's milestone awards** (`GET /api/flog/gtd-awards`): USMS sells them through SwimOutlet, and in the legacy FLOG an awards graphic leads to them. `{ years, logBy, askBy, contact }`: each year is `{ year, eventId, totalYards, logging, awards }`, and each award `{ miles, title, items, url, earned, earnedDate }` (`earnedDate` is MM/DD, the day the running total reached it). `logging` is false once a year's swims no longer count (after January 10).
@@ -119,6 +120,8 @@ Also not in the primer's data, but worked out on the page from what's there:
 
 - **Delivery**: a Netlify snapshot of the prototype pages, with the site's header, meganav and footer and a working API, instead of a zipped folder of standalone files. Download the pages from the snapshot.
 - **No list view**: Home has week and month views only (since 2026-11-12).
+- **A lean week** (since 2026-12-17): the week shows each workout's top line and its stats (12/14px), without its comments or the pencil; the workout still links to Edit. A month's picked day shows both. The month shows each distance's unit (yd, m, mi).
+- **No Virtual Championships card** on Events (since 2026-12-17); past years' results still list it.
 - **Monthly progress is a card on Events**, under the events, not a page of its own. Home's Go the Distance card links to it.
 
 ## Token changes
