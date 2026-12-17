@@ -2295,6 +2295,9 @@
       // Swims only: FLOG also logs other workouts (ActivityType, since
       // 2026-11-18; 1 is Swimming, and an entry without one is a swim)
       flogLog = entries.filter(function (e) { return (e.ActivityType || 1) === 1; }).map(fromFlog);
+      // Target Swim Pace shows its pace in the course you mostly swim (FLOG's
+      // UserDefaultCourse preference)
+      if (window.FlogApi.getPreferences) window.FlogApi.getPreferences().then(function (prefs) { crossPrefs = prefs; renderCrossTraining(); }, function () {});
       // Cross-training reads every activity: runs, rides and swims
       crossEntries = entries;
       render();
@@ -2834,8 +2837,10 @@
     RUNNING: 3,
     CYCLING: 5
   };
-  // The log's entries, every activity (loadLog), for Cross-training
+  // The log's entries, every activity (loadLog), for Cross-training, and
+  // the swimmer's FLOG preferences (the course they mostly swim)
   var crossEntries = [];
+  var crossPrefs = null;
   // The fields' values; each activity's source ('log' until a field is
   // typed in, then 'manual') and, from the log, its basis ('typical', the
   // last weeks' average; 'latest'; or one session's EntryID)
@@ -2886,6 +2891,17 @@
     var m = Math.round(min), h = Math.floor(m / 60), r = m % 60;
     var mins = r + ' minute' + (r === 1 ? '' : 's');
     return h ? h + ' hour' + (h === 1 ? '' : 's') + (r ? ' ' + mins : '') : mins;
+  }
+  // The unit to show a pace in (since 2026-12-09): the course a member
+  // mostly swims (FLOG's UserDefaultCourse), else the course they race most
+  // (state.course), else yards. The math stays in yards; meters are the
+  // same pace over 100 m (1.0936 × per 100 yd)
+  function crossUnit() {
+    var course = (crossPrefs && crossPrefs.UserDefaultCourse) || (crossMember() ? state.course : 'SCY');
+    return course === 'SCM' || course === 'LCM' ? 'm' : 'yd';
+  }
+  function paceIn(secsPer100yd, unit) {
+    return crossClock(unit === 'm' ? secsPer100yd * 1.0936 : secsPer100yd);
   }
   function per100(secsPer100yd) {
     return crossClock(secsPer100yd) + '/100 yd (' + crossClock(secsPer100yd * 1.0936) + '/100 m)';
@@ -2989,7 +3005,7 @@
       return {
         pace: blend(swimThr.pace / intensity, C.heartWeight.threshold),
         minutes: minutes / intensity,
-        basis: 'The same effort: ' + Math.round(intensity * 100) + '% of your threshold, against your swim threshold of ' + crossClock(swimThr.pace) + '/100 yd (' + swimThr.from + ')' + heartWords + '.'
+        basis: 'The same effort: ' + Math.round(intensity * 100) + '% of your threshold, against your swim threshold of ' + paceIn(swimThr.pace, crossUnit()) + '/100 ' + crossUnit() + ' (' + swimThr.from + ')' + heartWords + '.'
       };
     }
     // Energy: the swim with the same METs, for the same MET-minutes
@@ -3006,27 +3022,24 @@
   }
 
   // A swim's time for its tile: "44" min, or "1:47" hours
-  function crossTileTime(min) {
-    var m = Math.round(min);
-    return m < 60 ? { value: String(m), unit: 'min' } : { value: Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2), unit: 'hours' };
-  }
-
-  // One activity's tile, like Calorie burn and Training pace: the activity,
-  // then the swim to match it (pace and yards), what it's based on, and the
-  // swim's time large at the foot. matching: what it matches, "your typical
-  // run (4 runs)"
+  // One activity's tile, like Calorie burn and Training pace: the label,
+  // then the target swim pace large at the top (since 2026-12-09), per 100
+  // in the swimmer's own unit (crossUnit), then what you did, the swim's
+  // other unit, time and distance, and what it's based on. matching: what it
+  // matches, "your typical run (4 runs)"
   function crossTile(act, label, intensity, mets, minutes, hr, manual, matching, fit, swimThr) {
     var sw = crossSuggest(intensity, mets, minutes, CROSS_KIND[act].type, hr, manual, fit, swimThr);
-    var yards = Math.round(sw.minutes * 60 / sw.pace * 100 / 50) * 50;
-    var pace = per100(sw.pace) + (sw.faster ? ' or faster' : sw.slower ? ' or slower' : '');
-    var time = crossTileTime(sw.minutes);
+    var unit = crossUnit(), other = unit === 'm' ? 'yd' : 'm';
+    var yards = sw.minutes * 60 / sw.pace * 100;
+    var distance = Math.round((unit === 'm' ? yards * 0.9144 : yards) / 50) * 50;
+    var bound = sw.faster ? 'or faster' : sw.slower ? 'or slower' : '';
     var icon = act === 'run' ? 'fa-person-running swim-cross__icon--run' : 'fa-person-biking swim-cross__icon--ride';
     return '<div class="swim-kpi swim-cross__tile">' +
       '<span class="swim-kpi__label"><i class="fa-solid ' + icon + '" aria-hidden="true"></i>Your ' + CROSS_KIND[act].one + ' as a swim</span>' +
+      '<span class="swim-kpi__value swim-kpi__value--lg swim-cross__pace">' + paceIn(sw.pace, unit) + '<span class="swim-kpi__unit">/100 ' + unit + (bound ? ' ' + bound : '') + '</span></span>' +
       '<span class="swim-kpi__sub swim-cross__what">' + crossEsc(label) + '</span>' +
-      '<span class="swim-cross__swim">Swim <strong>' + pace + '</strong>' + (sw.faster || sw.slower ? '' : ', about ' + yards.toLocaleString('en-US') + ' yd') + '</span>' +
+      '<span class="swim-cross__swim">' + paceIn(sw.pace, other) + '/100 ' + other + ' · ' + (bound ? 'for about ' : 'about ') + crossMinutes(sw.minutes) + (bound ? '' : ', ' + distance.toLocaleString('en-US') + ' ' + unit) + '</span>' +
       '<span class="swim-cross__basis">Matching ' + crossEsc(matching) + '. ' + crossEsc(sw.basis) + '</span>' +
-      '<span class="swim-kpi__value swim-kpi__value--lg">' + (sw.faster || sw.slower ? '<span class="swim-cross__about">about</span>' : '') + time.value + '<span class="swim-kpi__unit">' + time.unit + '</span></span>' +
     '</div>';
   }
 
@@ -3037,7 +3050,7 @@
     return '<ul class="swim-cross__thresholds">' +
       line('Run', run && crossClock(run.pace) + '/mile for an hour', run ? run.from : 'add a recent race, or log a run of 20 minutes or more') +
       line('Ride', ride && Math.round(ride.mph * 10) / 10 + ' mph for an hour', ride ? ride.from : 'add your threshold speed, or log a ride of 30 minutes or more') +
-      line('Swim', isFinite(swimThr.pace) && crossClock(swimThr.pace) + '/100 yd for about 30 minutes', isFinite(swimThr.pace) ? swimThr.from + ', as Training Effect uses' : 'not known yet') +
+      line('Swim', isFinite(swimThr.pace) && paceIn(swimThr.pace, crossUnit()) + '/100 ' + crossUnit() + ' for about 30 minutes', isFinite(swimThr.pace) ? swimThr.from + ', as Training Effect uses' : 'not known yet') +
     '</ul>';
   }
 

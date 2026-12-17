@@ -111,10 +111,10 @@ Every module lays out with CSS Grid, not production's BS3 columns (since 2026-10
    - **Your swim equivalent** (since 2026-12-08; Same energy and Same heart rate were two cards until the same day): one suggested swim for each activity.
      - **Tiles, like Calorie burn and Training pace** (since 2026-12-09; `crossTile`, in the `.swim-deck__kpis` row). Each activity's tile and Swimming and a longer life take a third each from 1100px; the activity tiles' wrapper is `display: contents`, so they're the row's cells. Each tile shows, in order:
        - the label with an icon: "Your run as a swim" (`fa-person-running`, green), "Your ride as a swim" (`fa-person-biking`, orange)
+       - **the target pace, large, at the top** (since 2026-12-09): per 100 in the swimmer's own unit, "2:00 /100 yd", or "1:41 /100 m", or "1:20 /100 yd or faster" when the pace is only a bound (then no distance). The unit (`crossUnit`) is the course a member mostly swims (the Fitness Log's `UserDefaultCourse`: SCY is yards, SCM or LCM meters), else the course they race most, else yards. The math stays in yards; meters are the same pace over 100 m.
        - what you did ("4.5 mi at 9:17/mile, 41:47")
-       - the swim ("Swim 2:00/100 yd (2:12/100 m), about 2,200 yd")
-       - what it matches and is based on, in small type
-       - **the swim's time, large** at the foot, on the tiles' shared baseline: "44 min", or "1:47 hours" from an hour, with "about" before it when the pace is only a bound
+       - the swim in the other unit, its time and its distance in the swimmer's unit ("2:12/100 m · about 44 minutes, 2,200 yd")
+       - what it matches and is based on, in small type, with the swim threshold in the swimmer's unit (as under Your thresholds)
      - Swimming and a longer life is a tile too (`fa-heart-pulse`, red). With nothing typed, one tile says to type a pace or speed (`fa-person-swimming`).
      - **The pace** (`crossSuggest`, since 2026-12-08), first that applies:
        - **Same effort** (TrainingPeaks' training-stress method): the run's intensity is your run threshold pace ÷ its pace; the ride's is (its speed ÷ your threshold speed) to `rideSpeedExponent` (1: speed stands in for power). The swim at the same intensity is your swim threshold (`thresholdPace('SCY')`, Training Effect's) ÷ that intensity.
