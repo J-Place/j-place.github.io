@@ -50,7 +50,7 @@
           <li>Search by stroke and distance</li>
           <li>Sets for every level</li>
         </ul>
-        <span class="swim-kpi__actions" data-members-only><a href="/fitness-and-training/workout-generator/" class="btn btn-primary btn-sm swim-kpi__action swim-kpi__action--browse">Browse</a></span>
+        <span class="swim-kpi__actions" data-members-only><a href="/fitness-and-training/workout-generator/" class="btn btn-primary btn-sm swim-kpi__action swim-kpi__action--browse">Browse Library</a></span>
         <span class="swim-kpi__actions" data-non-members-only hidden>{{ lockedActions() }}</span>
       </div>
       <div class="swim-kpi swim-kpi--action">
@@ -59,20 +59,24 @@
         <span class="swim-kpi__actions" data-members-only><a href="/fitness-and-training/workout-generator/" class="btn btn-primary btn-sm swim-kpi__action swim-kpi__action--browse">Build a workout</a></span>
         <span class="swim-kpi__actions" data-non-members-only hidden>{{ lockedActions() }}</span>
       </div>
-      {# Training Plans: the Swim Tools app's Training Plans view
-         (/fitness-and-training/training-plans/, since 2026-11-12) #}
+      {# Training Plans: coaches' plans as written (as Workout Library is for
+         workouts). Its page is still to be decided, so the button's href is
+         empty for now (2026-12-18). Until 2026-12-18 this card opened the
+         plan builder, now Training Plan Generator. #}
       <div class="swim-kpi swim-kpi--action">
         <span class="swim-kpi__label"><i class="fa-solid fa-chart-simple swim-kpi__icon--workout" aria-hidden="true"></i>Training Plans</span>
-        <span class="swim-kpi__sub">A coach’s plan for your event, fitted to your race date and schedule.</span>
-        <span class="swim-kpi__actions" data-members-only><a href="/fitness-and-training/training-plans/" class="btn btn-primary btn-sm swim-kpi__action swim-kpi__action--browse">Create a plan</a></span>
+        <span class="swim-kpi__sub">USMS coaches’ plans for your event, as written.</span>
+        <span class="swim-kpi__actions" data-members-only><a href="" class="btn btn-primary btn-sm swim-kpi__action swim-kpi__action--browse">Browse plans</a></span>
         <span class="swim-kpi__actions" data-non-members-only hidden>{{ lockedActions() }}</span>
       </div>
-      {# Training Plan Generator: plans built from scratch (the Swim Tools
-         app's Phase 3, plan synthesis); not built yet, so no link #}
-      <div class="swim-kpi swim-kpi--action swim-kpi--soon">
+      {# Training Plan Generator: the Swim Tools app's plan builder
+         (/fitness-and-training/training-plan-generator/ since 2026-12-18;
+         Training Plans at /fitness-and-training/training-plans/ from 2026-11-12) #}
+      <div class="swim-kpi swim-kpi--action">
         <span class="swim-kpi__label"><i class="fa-solid fa-wand-magic-sparkles swim-kpi__icon--plan-gen" aria-hidden="true"></i>Training Plan Generator</span>
-        <span class="swim-kpi__sub">A plan built from scratch around your goals, your weeks and the sessions you can swim.</span>
-        <span class="swim-kpi__soon">Coming soon</span>
+        <span class="swim-kpi__sub">A coach’s plan for your event, fitted to your race date and schedule.</span>
+        <span class="swim-kpi__actions" data-members-only><a href="/fitness-and-training/training-plan-generator/" class="btn btn-primary btn-sm swim-kpi__action swim-kpi__action--browse">Create a plan</a></span>
+        <span class="swim-kpi__actions" data-non-members-only hidden>{{ lockedActions() }}</span>
       </div>
     </div>
   </div>
