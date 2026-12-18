@@ -206,11 +206,12 @@ function swimmerLog(id, idBase) {
 }
 
 // Every logged-in member persona gets a log; non-members and the logged-out
-// guest get none (FLOG is for members)
+// guest get none (FLOG is for members), and neither does a member persona
+// with "flogLog": false (NOFLOG: a member who has never logged a workout)
 const swimmers = {};
 let idBase = 100000;
 for (const [id, u] of Object.entries(users)) {
-  if (!u.loggedIn || !u.membershipTier) continue;
+  if (!u.loggedIn || !u.membershipTier || u.flogLog === false) continue;
   swimmers[id] = swimmerLog(id, idBase);
   idBase += 100000;
 }
