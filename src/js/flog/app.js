@@ -33,9 +33,6 @@
   var SWIMMER = swimmerId();
   var USER = USERS[SWIMMER] || {};
   var EMPTY = params.get('empty') === '1';
-  // Swim Tools' Stroke Check lives in Training Plans, on the same site (in
-  // Workout Generator until 2026-12-18)
-  var STROKE_CHECK_URL = '/fitness-and-training/training-plans/';
   api.use(SWIMMER, { empty: EMPTY });
 
   // ---------- Words ----------
@@ -914,9 +911,9 @@
         '<a class="flog-btn flog-btn--quiet" href="' + homeUrl(null, entry.Date) + '">Cancel</a>' +
         (editing ? '<button type="button" class="flog-btn flog-btn--danger flog-actions__delete" data-delete>' + icon('trash') + 'Delete</button>' : '') +
       '</div>' +
-      // Stroke Check (since 2026-12-08): Swim Tools' "Something hurts?",
-      // in Workout Generator. FLOG keeps no pain data; an idea for Bonfire
-      '<p class="flog-form__stroke-check">Did something hurt while you swam? <a href="' + STROKE_CHECK_URL + '?symptom=open&user=' + encodeURIComponent(SWIMMER) + '">Check your stroke</a></p>' +
+      // The link to Swim Tools' Stroke Check ("Did something hurt while you
+      // swam?", 2026-12-08 to 2026-12-18) went when Something hurts? left
+      // Workout Generator and Training Plans
       (editing
         ? '<div class="flog-confirm" data-confirm role="group" aria-labelledby="flog-confirm-title" hidden>' +
             '<h2 class="flog-confirm__title" id="flog-confirm-title" tabindex="-1">Delete this activity?</h2>' +
