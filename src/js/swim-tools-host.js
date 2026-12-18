@@ -15,6 +15,8 @@
   'use strict';
 
   var LOGIN_URL = '/account/myusmslogin';
+  // Where a non-member joins (Workout Generator's members call to action)
+  var JOIN_URL = '/join-usms/membership-comparison.html';
   var API_URL = 'http://localhost:3000';
   var FLOG_API = (location.hostname === 'j-place.github.io' ? 'https://usms-mockup.netlify.app' : '') + '/api/flog';
 
@@ -55,7 +57,7 @@
       var visitor = { status: status(all[id]), persona: id };
       var data = adapter() === 'api'
         ? { adapter: 'api', apiUrl: API_URL, persona: id }
-        : { adapter: 'static', dataUrl: '/data/swim-tools', visitor: visitor, loginUrl: LOGIN_URL, flogApi: FLOG_API };
+        : { adapter: 'static', dataUrl: '/data/swim-tools', visitor: visitor, loginUrl: LOGIN_URL, joinUrl: JOIN_URL, flogApi: FLOG_API };
       window.SwimTools.mount(el, { view: el.dataset.view, data: data });
     });
   }

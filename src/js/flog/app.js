@@ -33,8 +33,9 @@
   var SWIMMER = swimmerId();
   var USER = USERS[SWIMMER] || {};
   var EMPTY = params.get('empty') === '1';
-  // Swim Tools' Stroke Check lives in Workout Generator, on the same site
-  var STROKE_CHECK_URL = '/fitness-and-training/workout-generator/';
+  // Swim Tools' Stroke Check lives in Training Plans, on the same site (in
+  // Workout Generator until 2026-12-18)
+  var STROKE_CHECK_URL = '/fitness-and-training/training-plans/';
   api.use(SWIMMER, { empty: EMPTY });
 
   // ---------- Words ----------
