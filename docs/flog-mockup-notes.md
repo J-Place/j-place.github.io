@@ -67,14 +67,14 @@ Entries use the Fitness Log's own field names:
 
 It's 0 for an activity logged without a distance.
 
-Each workout shows in the unit it was logged in. Totals and the calendar's week and month lines use the swimmer's Totals default unit.
+Each workout shows in the unit it was logged in, in the month calendar's day cells too (since 2026-12-18; swims there were in the Totals unit before). Totals and the calendar's week and month total lines use the swimmer's Totals default unit.
 
 Preferences are `WorkoutsPublic`, `MeasurementsPublic` (heart rate and weight; not on the page since 2026-11-23, kept as it was), `UserDefaultView` (`week` or `month`), `UserDefaultCourse` and `UserDefaultDistance`. The page labels them in the legacy FLOG's words:
 - `UserDefaultDistance`: **Enter my swim distances mostly in this unit of measure** (you may change this for individual workouts). It's the unit a new open-water or Other swim starts in (a pool course has one unit), and the unit totals and the calendar show.
 - `UserDefaultCourse`: **My swim workouts are mostly done in this course** (you may change this for individual workouts). The course a new swim starts in.
 - `UserDefaultView`: **Calendar default view**.
 
-The month calendar names each activity before its distance ("Swimming 3,000", "Running 3 mi"; a time-only activity by name). On phones an icon (Lucide) stands for the name.
+The month calendar names each activity before its distance ("Swimming 3,000 yd", "Swimming 1,500 m", "Running 3 mi"; a time-only activity by name). On phones an icon (Lucide) stands for the name.
 
 Totals are, for the month, the year and lifetime, the swims' `NumSessions`, `TotalMinutes` and `TotalYards`, plus `Other: { NumSessions, TotalMinutes }` for every other activity, and `firstLogDate`. Other workouts' distances aren't added up, because they're in different sports.
 

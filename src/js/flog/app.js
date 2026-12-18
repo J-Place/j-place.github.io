@@ -321,13 +321,15 @@
     return '<ol class="flog-week">' + days.join('') + '</ol>';
   }
 
-  // A month as a calendar; pick a day to see its workouts below. Each
-  // swim's distance is in the Totals default unit; another workout is a dot.
-  // A month cell's amount: a swim in the Totals unit, another activity in
-  // its own; null when it has no distance. { number: '3,000', unit: 'yd' }
+  // A month as a calendar; pick a day to see its workouts below.
+  // A month cell's amount: every activity in the unit it was logged in
+  // (since 2026-12-18; swims were in the Totals unit before), a swim with
+  // no logged unit in the Totals unit; null when it has no distance.
+  // { number: '3,000', unit: 'yd' }
   function monthAmount(w, unit) {
-    if (isSwim(w)) return { number: formatDistance(w.DistanceYards, unit, { bare: true }), unit: unitOf(unit).label };
-    if (w.RawDistance == null || !w.RawDistance) return null;
+    var logged = w.RawDistance != null && w.RawDistance && w.RawDistanceUnit;
+    if (isSwim(w) && !logged) return { number: formatDistance(w.DistanceYards, unit, { bare: true }), unit: unitOf(unit).label };
+    if (!logged) return null;
     return { number: distanceText(w.RawDistance, w.RawDistanceUnit), unit: unitOf(w.RawDistanceUnit).label };
   }
 
@@ -349,8 +351,8 @@
         '<button type="button" class="flog-month__day' + (date === today() ? ' is-today' : '') + (workouts.length ? ' has-swims' : '') + '" data-day="' + date + '" aria-pressed="' + (date === selected) + '" aria-label="' + esc(label) + '"' + (date > today() ? ' disabled' : '') + '>' +
           '<span class="flog-month__num">' + parseDate(date).getDate() + '</span>' +
           // Each activity, stacked: its name then its distance (since
-          // 2026-11-23; on phones its icon for the name). Swims in the
-          // Totals unit, others in their own; time-only ones by name alone
+          // 2026-11-23; on phones its icon for the name). Each in the unit
+          // it was logged in; time-only ones by name alone
           (workouts.length ? '<span class="flog-month__dists">' + workouts.map(function (w) {
             var a = activityOf(w.ActivityType || SWIMMING);
             var amount = monthAmount(w, unit);
