@@ -1,20 +1,17 @@
 {# Training Metrics, on Training Tools (since 2026-10-27; was on Race
    Tools; the Your Swim calculator it held moved to Calculators 2026-10-25):
-   your logged training. Workout Generator on light blue, then Training
-   Summary and Training Effect from your log, then the training links
-   (Workout Library, Training Plans; Send to Strava was removed 2026-10-28),
-   on white. Members log swims; anyone else sees what members get
-   (race-tools.js). #}
+   your logged training. The lead on light blue, then Training Summary and
+   Training Effect from your log, then the training cards (Workout Library,
+   Workout Generator, Training Plans, Training Plan Generator), on white.
+   Members log swims. Anyone else (a guest, or logged in without a
+   membership) sees grey boxes in their place with Sign in (logged out
+   only) and Join, and the section moves below the pace tools (since
+   2026-12-17; race-tools.js). #}
+{% macro lockedActions() %}<a href="/account/myusmslogin/" class="btn btn-primary btn-sm" data-signed-out-only>Sign in</a><a href="/join-usms/membership-comparison.html" class="btn btn-outline btn-sm">Join USMS</a>{% endmacro %}
 <div class="swim-panel swim-training" id="your-training">
   <div class="swim-panel__band swim-panel__band--blue swim-training__band">
     <p class="swim-training__lead" data-members-only>Build a workout and log it to see your training here.</p>
     <p class="swim-training__lead" data-non-members-only hidden>Members log their swims and see their training: weekly yards, a training status and what each swim does for their fitness.</p>
-    <div class="swim-training__actions">
-      {# Its Add to Log button was removed 2026-10-28; Training Effect's lock
-         still opens the form #}
-      <a href="/fitness-and-training/workout-generator/" class="btn btn-outline btn-sm" data-members-only>Workout Generator</a>
-      <a href="/join-usms/membership-comparison.html" class="btn btn-primary btn-sm" data-non-members-only hidden>Join U.S. Masters Swimming</a>
-    </div>
     <p class="swim-card__sub swim-training__status" data-st="logStatus" aria-live="polite"></p>
   </div>
   <div class="swim-panel__band">
@@ -22,11 +19,30 @@
       <div class="swim-deck__cell">{% include "partials/RaceTools/TrainingSummary.njk" %}</div>
       <div class="swim-deck__cell">{% include "partials/RaceTools/TrainingEffect.njk" %}</div>
     </div>
-    <div class="swim-deck__kpis">
-      {# Workout Library: what it offers, then a button: members browse it,
-         anyone else joins first (race-tools.js). Browse opens Build a
-         Workout (the Swim Tools app, race-tools/workouts/) until the
-         app's Workout Library view exists. #}
+    {# Non-members: the same two cards as grey boxes (since 2026-12-17) #}
+    <div class="swim-deck__grid swim-deck__grid--8-4 swim-training__grid" data-non-members-only hidden>
+      <div class="swim-deck__cell">
+        <article class="swim-card swim-locked">
+          <h3 class="swim-summary__title">Training Summary</h3>
+          <p class="swim-locked__text"><i class="fa-solid fa-lock" aria-hidden="true"></i>Your weekly yards and training status, from the swims you log.</p>
+          <p class="swim-locked__actions">{{ lockedActions() }}</p>
+        </article>
+      </div>
+      <div class="swim-deck__cell">
+        <article class="swim-card swim-locked">
+          <h3 class="swim-summary__title">Training Effect</h3>
+          <p class="swim-locked__text"><i class="fa-solid fa-lock" aria-hidden="true"></i>What each swim does for your fitness, against your own typical training.</p>
+          <p class="swim-locked__actions">{{ lockedActions() }}</p>
+        </article>
+      </div>
+    </div>
+    {# The training cards, four across from 1100px (since 2026-12-17; the
+       Workout Generator button left the blue band to be a card here).
+       Members: each card's button. Anyone else: the card grey
+       (.swim-deck--guest), with Sign in (logged out only) and Join. #}
+    <div class="swim-deck__kpis swim-deck__kpis--four swim-training__cards">
+      {# Workout Library: opens Workout Generator until the Swim Tools
+         app's Workout Library view exists (Phase 3) #}
       <div class="swim-kpi swim-kpi--action">
         <span class="swim-kpi__label"><span class="swim-kpi__icon--library" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>Workout Library</span>
         <ul class="swim-kpi__list">
@@ -34,17 +50,29 @@
           <li>Search by stroke and distance</li>
           <li>Sets for every level</li>
         </ul>
-        <a href="/fitness-and-training/workout-generator/" class="btn btn-primary btn-sm swim-kpi__action swim-kpi__action--browse" data-members-only>Browse</a>
-        <a href="/join-usms/membership-comparison.html" class="btn btn-primary btn-sm swim-kpi__action" data-non-members-only hidden>Join USMS</a>
+        <span class="swim-kpi__actions" data-members-only><a href="/fitness-and-training/workout-generator/" class="btn btn-primary btn-sm swim-kpi__action swim-kpi__action--browse">Browse</a></span>
+        <span class="swim-kpi__actions" data-non-members-only hidden>{{ lockedActions() }}</span>
       </div>
-      {# Training Plans: leads to the Swim Tools app's Training Plans view
+      <div class="swim-kpi swim-kpi--action">
+        <span class="swim-kpi__label"><i class="fa-solid fa-person-swimming swim-kpi__icon--generator" aria-hidden="true"></i>Workout Generator</span>
+        <span class="swim-kpi__sub">A workout built for today: your distance, focus and equipment.</span>
+        <span class="swim-kpi__actions" data-members-only><a href="/fitness-and-training/workout-generator/" class="btn btn-primary btn-sm swim-kpi__action swim-kpi__action--browse">Build a workout</a></span>
+        <span class="swim-kpi__actions" data-non-members-only hidden>{{ lockedActions() }}</span>
+      </div>
+      {# Training Plans: the Swim Tools app's Training Plans view
          (/fitness-and-training/training-plans/, since 2026-11-12) #}
       <div class="swim-kpi swim-kpi--action">
         <span class="swim-kpi__label"><i class="fa-solid fa-chart-simple swim-kpi__icon--workout" aria-hidden="true"></i>Training Plans</span>
-        <span class="swim-kpi__sub" data-members-only>Build a training plan toward your race goal.</span>
-        <span class="swim-kpi__sub" data-non-members-only hidden>Members can build a custom plan from our Workout Library.</span>
-        <a href="/fitness-and-training/training-plans/" class="swim-kpi__add" data-members-only>Create a plan</a>
-        <a href="/join-usms/membership-comparison.html" class="swim-kpi__add" data-non-members-only hidden aria-label="Create a plan: join USMS to create plans">Create a plan</a>
+        <span class="swim-kpi__sub">A coach’s plan for your event, fitted to your race date and schedule.</span>
+        <span class="swim-kpi__actions" data-members-only><a href="/fitness-and-training/training-plans/" class="btn btn-primary btn-sm swim-kpi__action swim-kpi__action--browse">Create a plan</a></span>
+        <span class="swim-kpi__actions" data-non-members-only hidden>{{ lockedActions() }}</span>
+      </div>
+      {# Training Plan Generator: plans built from scratch (the Swim Tools
+         app's Phase 3, plan synthesis); not built yet, so no link #}
+      <div class="swim-kpi swim-kpi--action swim-kpi--soon">
+        <span class="swim-kpi__label"><i class="fa-solid fa-wand-magic-sparkles swim-kpi__icon--plan-gen" aria-hidden="true"></i>Training Plan Generator</span>
+        <span class="swim-kpi__sub">A plan built from scratch around your goals, your weeks and the sessions you can swim.</span>
+        <span class="swim-kpi__soon">Coming soon</span>
       </div>
     </div>
   </div>

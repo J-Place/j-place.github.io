@@ -342,6 +342,10 @@
   gap: 14px 24px;
 }
 
+.swim-deck__band-who[hidden] {
+  display: none;
+}
+
 .swim-deck__band-who {
   display: flex;
   flex-wrap: wrap;
@@ -4327,6 +4331,13 @@
   display: block;
 }
 
+.swim-deck .swim-status__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
 /* Training Metrics: Add to Log and Workout Generator on the blue band, beside
    a line on what logging gives you */
 .swim-training__band {
@@ -4983,4 +4994,115 @@
     display: block;
     margin-top: 4px;
   }
+}
+
+/* ---------- Training Tools, since 2026-12-17 ---------- */
+
+/* The toolbar (who the tools are for) is hidden on Training Tools, as the
+   band's is on Race Tools; its display: flex would otherwise win */
+.swim-deck__toolbar[hidden] {
+  display: none;
+}
+
+/* Training Metrics' four cards: Workout Library, Workout Generator,
+   Training Plans, Training Plan Generator. Two across on tablets, four
+   from 1100px (the tiles row's sixths don't divide by four) */
+@media (min-width: 768px) {
+  .swim-deck__kpis--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .swim-deck__kpis--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .swim-deck__kpis--four > * {
+    grid-column: auto;
+  }
+}
+
+/* A card's buttons, at its foot */
+.swim-kpi__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.swim-kpi__actions[hidden] {
+  display: none;
+}
+
+.swim-kpi__actions > .swim-kpi__action {
+  margin-top: 0;
+}
+
+.swim-kpi__label > .swim-kpi__icon--generator {
+  color: var(--sd-blue);
+}
+
+.swim-kpi__label > .swim-kpi__icon--plan-gen {
+  color: var(--sd-orange);
+}
+
+/* Training Plan Generator isn't built yet */
+.swim-kpi--soon .swim-kpi__sub {
+  color: var(--sd-muted);
+}
+
+.swim-kpi__soon {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sd-track);
+  color: var(--sd-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Non-members (a guest, or logged in without a membership): Training
+   Summary and Training Effect as grey boxes, and the training cards grey,
+   each with Sign in (logged out only) and Join */
+.swim-locked {
+  background: var(--sd-subtle);
+  color: var(--sd-muted);
+}
+
+.swim-locked .swim-summary__title {
+  color: var(--sd-muted);
+}
+
+.swim-deck .swim-locked__text {
+  margin: 0;
+  color: var(--sd-muted);
+  font-size: 14px;
+  line-height: 1.43;
+  text-align: left;
+}
+
+.swim-locked__text .fa-lock {
+  margin-right: 8px;
+  color: var(--sd-muted);
+}
+
+.swim-deck .swim-locked__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: auto 0 0;
+}
+
+.swim-deck--guest .swim-training__cards > .swim-kpi {
+  background: var(--sd-subtle);
+}
+
+.swim-deck--guest .swim-training__cards .swim-kpi__label,
+.swim-deck--guest .swim-training__cards .swim-kpi__list,
+.swim-deck--guest .swim-training__cards .swim-kpi__sub {
+  color: var(--sd-muted);
 }

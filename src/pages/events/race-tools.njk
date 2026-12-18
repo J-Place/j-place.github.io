@@ -55,8 +55,13 @@ courses: [SCY, SCM, LCM]
             <div class="swim-deck__band-row">
             {# Who the tools are for (your name, age group and category, or a
                guest's Age Group and Competition Category): at the right of
-               the controls; first, above them, on phones (since 2026-10-29) #}
-            <div class="swim-deck__band-who">
+               the controls; first, above them, on phones (since 2026-10-29).
+               Hidden since 2026-12-17: the header shows Your Event only. Kept
+               in the page because race-tools.js reads and sets these fields;
+               a guest sets age group and category in Swimmer Info
+               (#swimDeckWho, the Start Here and "add your age and category"
+               prompts). Training Tools still shows it. #}
+            <div class="swim-deck__band-who" hidden>
               {% include "partials/RaceTools/Who.njk" %}
             </div>
             {# Your Event: labels above each control, like Your Swim. Hidden

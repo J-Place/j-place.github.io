@@ -24,24 +24,28 @@ courses: [SCY, SCM, LCM]
 <script src="/js/race-tools.js" defer></script>
 {% endblock %}
 {% block content %}
-{# Training Tools (since 2026-10-27): Training Metrics and Pace and calories, moved from Race Tools,
-   and Cross-training (since 2026-12-08)
-   (race-tools.njk), whose script, styles, toolbar and modals it shares.
-   Your races come along unseen: Training Effect's threshold pace is worked
+{# Training Tools (since 2026-10-27): Training Metrics and Pace and calories, moved from Race Tools
+   (race-tools.njk), whose script, styles and modals it shares, and
+   Cross-training (since 2026-12-08). Three versions, by who's
+   visiting (race-tools.js): a member with a log; a member with none
+   (?user=NOFLOG: empty Training Summary, Training Effect locked); and
+   anyone else (?user=NEW logged out, ?user=NONMEMBER logged in): the pace
+   tools first, then Training Metrics as grey boxes with Sign in and Join
+   (since 2026-12-17). Your races come along unseen: Training Effect's threshold pace is worked
    out from them. #}
 <section class="section section-full swim-deck-page">
   <div class="usms-container p-tb-10 swim-deck">
     {# The page title is the site's page title (PageTitle.njk, in the
        pageHeader block, since 2026-11-09): Sitecore's template renders it,
-       not the tools. The link to the other tools page stays here. #}
-    <div class="swim-deck__head">
-      <a class="swim-deck__other" href="/events/race-tools/">Race Tools <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-    </div>
+       not the tools. Its link to Race Tools under the title went
+       2026-12-17. #}
 
-    {# Toolbar: the page tabs, and who the tools are for. Above the sections,
-       not beside the first one's heading: Training Metrics' heading is for
-       screen readers only (since 2026-10-28). #}
-    <div class="swim-deck__toolbar swim-deck__toolbar--no-headings">
+    {# Toolbar: who the tools are for (name, age group and category, or a
+       guest's Age Group and Competition Category). Hidden since 2026-12-17,
+       as on Race Tools; kept in the page because race-tools.js reads and
+       sets its fields (a guest's age group and category stay on their
+       defaults, 45-49 and Men's/Open). #}
+    <div class="swim-deck__toolbar swim-deck__toolbar--no-headings" hidden>
       <div class="swim-deck__head-side">
         {% include "partials/RaceTools/Who.njk" %}
       </div>

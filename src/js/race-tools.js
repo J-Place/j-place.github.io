@@ -4185,12 +4185,20 @@
   // in their place
   root.querySelectorAll('[data-members-only]').forEach(function (el) { el.hidden = !isMember; });
   root.querySelectorAll('[data-non-members-only]').forEach(function (el) { el.hidden = isMember; });
+  // Sign in, beside Join, only for a guest who isn't logged in
+  root.querySelectorAll('[data-signed-out-only]').forEach(function (el) { el.hidden = !!(USERS[SWIMMER] || {}).loggedIn; });
+  // Anyone else's member cards are grey (race-tools.css)
+  root.classList.toggle('swim-deck--guest', !isMember);
   var sectionsBox = root.querySelector('.swim-deck__sections');
   if (!isMember && RACE_PAGE) {
     ['calculators', 'race-planning'].forEach(function (id) {
       sectionsBox.appendChild(document.getElementById(id));
     });
   }
+  // On Training Tools (since 2026-12-17), the pace tools that work without
+  // a log come first: Pace and calories, then Target Swim Pace, then
+  // Training Metrics' grey boxes
+  if (!isMember && TRAINING_PAGE) sectionsBox.appendChild(document.getElementById('training-metrics'));
 
   // The toolbar has no tabs since 2026-10-29. From 2026-10-28 they were
   // icon links to the two pages (PageTabs.njk); before that, section tabs:

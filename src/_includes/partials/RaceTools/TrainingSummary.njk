@@ -44,6 +44,13 @@
   <p class="swim-weeks__key" data-status-key="days" hidden><span class="swim-weeks__key-bar" aria-hidden="true"></span>Yards per day <span class="swim-weeks__key-bar swim-weeks__key-bar--off" aria-hidden="true"></span>No swim</p>
   <p class="swim-summary__text" data-st="statusText"></p>
   {# Nothing logged in the last 6 weeks: this in place of the figures and
-     chart (.is-empty) #}
-  <p class="swim-summary__text swim-status__empty">No swims logged in the last 6 weeks. Add to Log, or build a workout and log it, to see your weekly yards and training status.</p>
+     chart (.is-empty), with Add to Log and Build a workout (since
+     2026-12-17; ?user=NOFLOG has never logged a swim) #}
+  <div class="swim-status__empty">
+    <p class="swim-summary__text">No swims logged in the last 6 weeks. Log a swim, or build a workout and log it, to see your weekly yards and training status.</p>
+    <p class="swim-status__empty-actions">
+      <button type="button" class="btn btn-primary btn-sm" data-modal-target="#swimDeckLog">Add to Log</button>
+      <a href="/fitness-and-training/workout-generator/" class="btn btn-outline btn-sm">Build a workout</a>
+    </p>
+  </div>
 </article>
