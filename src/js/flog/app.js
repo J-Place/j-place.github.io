@@ -17,17 +17,14 @@
   var params = new URLSearchParams(location.search);
   var api = window.FlogApi;
 
-  // ---------- Who's visiting (the ?user= persona, as current-user.js) ----------
+  // ---------- Who's visiting (the ?swimmerid= test swimmer, from persona.js) ----------
 
   var USERS = {};
   try {
     USERS = JSON.parse(document.getElementById('site-users-data').textContent).users;
   } catch (e) {}
   function swimmerId() {
-    var id = params.get('user');
-    try {
-      if (!(id && USERS[id])) id = sessionStorage.getItem('activeUser');
-    } catch (e) {}
+    var id = (window.usmsPersona || {}).id;
     return id && USERS[id] ? id : root.getAttribute('data-default-persona');
   }
   var SWIMMER = swimmerId();

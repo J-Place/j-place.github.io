@@ -1433,8 +1433,8 @@
   var RACES_SHOWN = 6;
   var racesShown = 0; // set by balanceRacePlanning; 0 is RACES_SHOWN
   var racesMatching = 0; // Your Races in the filters, set by renderRaces
-  // Whose races these are: the active persona, as current-user.js resolves
-  // it (?user=, then sessionStorage.activeUser, then the page's swimmerId).
+  // Whose races these are: the visitor, as persona.js works it out
+  // (?swimmerid=, then sessionStorage.activeUser, then the page's swimmerId).
   // Each persona's races come from src/_data/raceHistory.json, embedded as
   // #race-history-data; their birth date from users.json (#site-users-data).
   var HISTORY = { swimmers: {} };
@@ -1447,10 +1447,7 @@
   } catch (e) {}
 
   function swimmerId() {
-    var id = null;
-    try {
-      id = new URLSearchParams(location.search).get('user') || sessionStorage.getItem('activeUser');
-    } catch (e) {}
+    var id = (window.usmsPersona || {}).id;
     return id && USERS[id] ? id : HISTORY.default;
   }
   var SWIMMER = swimmerId();

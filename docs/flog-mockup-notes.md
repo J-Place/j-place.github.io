@@ -18,9 +18,9 @@ The nav is four tabs, Calendar, Totals, Events and Preferences, each with an ico
 On the prototype site they live at `/myusms/flog/`.
 
 To see other states:
-- `?user=GAT0R` shows another member, who logs in meters, long course and open water.
-- `?user=NEW01` shows a non-member.
-- `?user=NEW` shows a logged-out visitor.
+- `?swimmerid=GAT0R` shows another member, who logs in meters, long course and open water.
+- `?swimmerid=VE5DG` shows a non-member (an expired member).
+- `?swimmerid=null` shows a logged-out visitor.
 - `?empty=1` shows the first-time state with no swims.
 
 ## Which files are FLOG's

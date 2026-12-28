@@ -1,7 +1,7 @@
 // Bulk registration open/closed state for Manage Current Members.
 // `?bulkReg=closed` (or `open`) simulates the state, persisted in
 // sessionStorage.bulkRegState so it carries forward across navigation in the
-// same tab — same pattern as `?user=` / `?date=` / `?club=`. Defaults to open.
+// same tab — same pattern as `?swimmerid=` / `?date=` / `?club=`. Defaults to open.
 // Loaded non-deferred so body.bulk-reg-closed is set before manage-members.js
 // renders the table (closed hides Select All, checkboxes and payment — see
 // manage-members.css).

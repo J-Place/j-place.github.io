@@ -6,8 +6,8 @@
 // swimmer — so one person can administer any number of clubs, and a club admin
 // need not be a personal USMS member. We simulate the same shape locally:
 // clubsLocal.json's per-club contact.userKey points at a users.json persona
-// key, and every club whose contact.userKey matches the active ?user=/
-// sessionStorage persona is rendered as a button (production: ClubDashModel.Clubs,
+// key (a test SwimmerId), and every club whose contact.userKey matches the
+// visitor (persona.js: ?swimmerid=, then the saved swimmer) is rendered as a button (production: ClubDashModel.Clubs,
 // one <a> per entry). A club can also list additional admins who aren't its
 // contact in adminUserKeys (e.g. SHARK: contact Renee Calloway, admin GAT0R).
 //
@@ -34,8 +34,8 @@
   if (clubParam && clubs[clubParam]) {
     abbrs = [clubParam];
   } else {
-    var userParam = params.get('user');
-    var activeUser = userParam || sessionStorage.getItem('activeUser');
+    // The visitor's SwimmerId, as persona.js works it out (?swimmerid=)
+    var activeUser = (window.usmsPersona || {}).id;
     if (activeUser) {
       abbrs = Object.keys(clubs).filter(function (abbr) {
         var club = clubs[abbr];

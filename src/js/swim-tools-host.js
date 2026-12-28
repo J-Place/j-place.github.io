@@ -1,8 +1,8 @@
 // Mounts the Swim Tools app's views on this site's host pages
 // (data-usms-component="SwimTools"), with what Sitecore will know in
 // production and this prototype knows from its personas:
-//   - who's visiting: the same ?user= → sessionStorage.activeUser → page
-//     default order as current-user.js and race-tools.js
+//   - who's visiting: the test swimmer persona.js works out (?swimmerid=,
+//     then sessionStorage.activeUser, then the page's default)
 //   - where Add to Log goes: the persona's Fitness Log, through the FLOG
 //     API (api/flog/, docs/flog-mockup.md) on this site, or on Netlify
 //     from GitHub Pages, as src/js/flog/flog-api.js calls it; so a logged
@@ -26,10 +26,7 @@
   }
 
   function persona(all, fallback) {
-    var id = null;
-    try {
-      id = new URLSearchParams(location.search).get('user') || sessionStorage.getItem('activeUser');
-    } catch {}
+    var id = (window.usmsPersona || {}).id;
     return id && all[id] ? id : fallback;
   }
 
@@ -43,10 +40,12 @@
     }
   }
 
-  // The prototype's persona facts as Swim Tools' visitor status
+  // The prototype's persona facts as Swim Tools' visitor status. A member
+  // is someone with a membership tier, as race-tools.js decides it: a
+  // SwimmerId alone (NEW01) isn't a membership (2026-12-28)
   function status(user) {
     if (!user || user.loggedIn !== true) return 'anonymous';
-    return user.swimmerId ? 'member' : 'nonmember';
+    return user.membershipTier ? 'member' : 'nonmember';
   }
 
   function mountAll() {

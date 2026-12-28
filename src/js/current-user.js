@@ -1,13 +1,13 @@
 // ============================================================
 // Loaded on every page, both dev and prod env (like club-edit-mode.js).
-// Resolves the simulated "current user" from ?user=<userId> in the URL,
-// falling back to sessionStorage, falling back to the page's own
-// server-rendered default (users[swimmerId] baked in by base.njk) —
-// same URL-param-first / sessionStorage-carry-forward pattern as
-// ?club= (see club-edit-mode.js, club-manage.js).
+// Applies the simulated visitor that persona.js works out (?swimmerid=<id>,
+// then sessionStorage, then the page's own server-rendered default,
+// users[swimmerId] baked in by base.njk) to the nav, the Join button, the
+// renewal ribbon and the registration form. Same URL-param-first /
+// sessionStorage-carry-forward pattern as ?club= (see club-edit-mode.js,
+// club-manage.js).
 // ============================================================
 (function () {
-  var STORAGE_KEY = 'activeUser';
 
   function setVal(id, value) {
     var el = document.getElementById(id);
@@ -105,16 +105,10 @@
     try { data = JSON.parse(dataEl.textContent); } catch (e) {}
   }
 
-  var userFromUrl = new URLSearchParams(window.location.search).get('user');
-  var activeId = null;
-  if (data && userFromUrl && data.users[userFromUrl]) {
-    activeId = userFromUrl;
-    sessionStorage.setItem(STORAGE_KEY, activeId);
-  } else if (data && !dataEl.hasAttribute('data-pin-default')) {
-    // A pinned page (pinSwimmer frontmatter) keeps its own default instead
-    var saved = sessionStorage.getItem(STORAGE_KEY);
-    if (saved && data.users[saved]) activeId = saved;
-  }
+  // persona.js has already chosen (and saved) the visitor. The page's own
+  // default is server-rendered, so only a chosen or saved swimmer patches it.
+  var persona = window.usmsPersona || {};
+  var activeId = data && (persona.source === 'url' || persona.source === 'saved') ? persona.id : null;
 
   // No valid override — leave the page's server-rendered default as-is.
   if (data && activeId) {
@@ -179,9 +173,10 @@
     }
 
     // Patch Join button (desktop + mobile overlay) — matches production's
-    // ShowLogin: hidden only for a logged-in swimmer with a current,
-    // non-lapsed membership; shown for logged-out or lapsed swimmers.
-    var showJoin = !(resolved.loggedIn === true && resolved.isLapsed === false);
+    // ShowLogin: hidden only for a current membership (Registered, Renewed
+    // or Returned); shown for logged-out, expired and lapsed swimmers and
+    // the non-member club admin and event director ("L…" ids).
+    var showJoin = !(resolved.loggedIn === true && !!resolved.membershipTier);
     document.querySelectorAll('.menu-item-login-button').forEach(function (el) {
       el.classList.toggle('menu-item-login-button--hidden', !showJoin);
     });

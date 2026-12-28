@@ -62,13 +62,10 @@
   var TOP_TENS = (json('top-tens-data') || {}).lists || [];
   var MEETS = json('meets-data') || [];
 
-  // The active persona, as current-user.js resolves it (?user=, then
+  // The visitor, as persona.js works it out (?swimmerid=, then
   // sessionStorage.activeUser, then the page's swimmerId)
   function swimmerId() {
-    var id = null;
-    try {
-      id = new URLSearchParams(location.search).get('user') || sessionStorage.getItem('activeUser');
-    } catch (e) {}
+    var id = (window.usmsPersona || {}).id;
     return id && USERS[id] ? id : HISTORY.default;
   }
   var SWIMMER = swimmerId();

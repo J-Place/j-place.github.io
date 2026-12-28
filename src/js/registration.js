@@ -1188,7 +1188,7 @@
   // Hide tiers outside their availability window based on today's date, or a
   // simulated date via ?date=YYYY-MM-DD in the URL (falls back to
   // sessionStorage so it carries forward across navigation, same pattern as
-  // ?user= in current-user.js and ?club= in club-edit-mode.js).
+  // ?swimmerid= in persona.js and ?club= in club-edit-mode.js).
   (function () {
     var DATE_KEY   = 'activeDate';
     var dateParam  = new URLSearchParams(window.location.search).get('date');

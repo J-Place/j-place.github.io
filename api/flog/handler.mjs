@@ -4,7 +4,7 @@
 // file per visitor). The contract is docs/api/flog.openapi.yaml.
 //
 // Who's asking: in production, the login's SwimmerId. In the mockup,
-//   X-Flog-Swimmer  the ?user= persona (users.json key)
+//   X-Flog-Swimmer  the ?swimmerid= test swimmer (users.json key)
 //   X-Flog-Visitor  a random id the browser keeps, so each visitor gets
 //                   their own copy of the sample data
 //   X-Flog-Empty: 1 the first-time state (no sample swims)

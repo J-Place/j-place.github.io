@@ -111,23 +111,29 @@ function roundTo(n, step) {
   return Math.max(step, Math.round(n / step) * step);
 }
 
-function swimmerLog(id, idBase) {
+function swimmerLog(id, idBase, user = {}) {
   const h = Object.assign({}, DEFAULT_HABITS, HABITS[id] || {});
+  // A member who stopped logging ("flogStopDaysAgo" on their users.json
+  // record, since 2026-12-28): ten months back, ending that many days before
+  // "today", so nothing falls in Training Tools' last 6 weeks
+  if (user.flogStopDaysAgo) Object.assign(h, { months: 10, stopDaysAgo: user.flogStopDaysAgo });
   const r = rng(hash(id + anchor));
   const pick = list => list[Math.floor(r() * list.length)];
   const start = addDays(anchor, -Math.round(h.months * 30.4));
+  // The last day with a workout: yesterday, or stopDaysAgo days back
+  const end = h.stopDaysAgo ? addDays(anchor, -h.stopDaysAgo) : anchor;
   const entries = [];
   let longNotes = 0;
   // Swim days: the persona's usual days, with a few skipped and a few added
   const usual = [1, 3, 5, 6, 2, 4, 0].slice(0, Math.ceil(h.perWeek));
-  for (let day = start; day < anchor; day = addDays(day, 1)) {
+  for (let day = start; day < end; day = addDays(day, 1)) {
     const wd = weekday(day);
     let swims = 0;
     if (usual.includes(wd)) swims = r() < 0.82 ? 1 : 0;
     else if (r() < 0.05) swims = 1;
     if (swims && r() < 0.035) swims = 2; // a two-swim day now and then
-    if (day === addDays(anchor, -2) || day === addDays(anchor, -9)) swims = 2; // and always two recent ones
-    if (day === addDays(anchor, -1)) swims = 1; // a swim yesterday, none today
+    if (!h.stopDaysAgo && (day === addDays(anchor, -2) || day === addDays(anchor, -9))) swims = 2; // and always two recent ones
+    if (!h.stopDaysAgo && day === addDays(anchor, -1)) swims = 1; // a swim yesterday, none today
     for (let s = 0; s < swims; s++) {
       const summer = month(day) >= 6 && month(day) <= 9;
       const ow = summer && r() < h.owSummer;
@@ -179,7 +185,7 @@ function swimmerLog(id, idBase) {
   // Other workouts, on their own days' afternoons, never yesterday (so
   // yesterday shows one swim) or today
   let nextId = idBase + 50000;
-  for (let day = start; day < addDays(anchor, -1); day = addDays(day, 1)) {
+  for (let day = start; day < addDays(end, -1); day = addDays(day, 1)) {
     if (r2() >= h.other.perWeek / 7) continue;
     const kind = OTHER[h.other.kinds[Math.floor(r2() * h.other.kinds.length)]];
     const e = { EntryID: nextId++, Date: day, ActivityType: kind.ActivityType };
@@ -207,12 +213,12 @@ function swimmerLog(id, idBase) {
 
 // Every logged-in member persona gets a log; non-members and the logged-out
 // guest get none (FLOG is for members), and neither does a member persona
-// with "flogLog": false (NOFLOG: a member who has never logged a workout)
+// with "flogLog": false (KMFW5: a member who has never logged a workout)
 const swimmers = {};
 let idBase = 100000;
 for (const [id, u] of Object.entries(users)) {
   if (!u.loggedIn || !u.membershipTier || u.flogLog === false) continue;
-  swimmers[id] = swimmerLog(id, idBase);
+  swimmers[id] = swimmerLog(id, idBase, u);
   idBase += 100000;
 }
 

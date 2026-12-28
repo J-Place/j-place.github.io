@@ -61,13 +61,10 @@
   var MEETS = json('meets-data') || [];
   var CLUBS = json('club-names-data') || {};
 
-  // The active persona, as current-user.js resolves it: ?user=, then (unless
-  // the page is pinned to its default) the persona saved from other pages
+  // The visitor, as persona.js works it out: ?swimmerid=, then (unless the
+  // page is pinned to its default) the swimmer saved from other pages
   function swimmerId() {
-    var id = null, pinned = document.getElementById('site-users-data').hasAttribute('data-pin-default');
-    try {
-      id = new URLSearchParams(location.search).get('user') || (pinned ? null : sessionStorage.getItem('activeUser'));
-    } catch (e) {}
+    var id = (window.usmsPersona || {}).id;
     return id && USERS[id] ? id : HISTORY.default;
   }
   var SWIMMER = swimmerId();

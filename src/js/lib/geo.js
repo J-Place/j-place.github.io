@@ -22,7 +22,7 @@ window.UsmsGeo = (function () {
   }
 
   // ?lat=&long= pins the viewer's location for testing/demo purposes — same
-  // pattern as ?user=/?date=/?club= elsewhere in this project. Persisted to
+  // pattern as ?swimmerid=/?date=/?club= elsewhere in this project. Persisted to
   // sessionStorage so it carries forward across navigation in the same tab.
   function readOverride() {
     try {

@@ -22,10 +22,10 @@ My Account's Fitness Log link already points to `/myusms/flog/`.
 - `src/pages/myusms/flog/flog.json` gives every page `swimmerId: KT2JH` and `flogRoot: /myusms/flog/`.
 - `partials/Flog/Page.njk` holds the shared body: the icon sprite, `partials/Flog/Header.njk` (Log an activity, and FLOG's four-tab nav, icons only on phones; the swimmer's name was removed 2026-11-18), and the mount point that `app.js` renders into.
 
-**Who's visiting:** the `?user=` persona, then `sessionStorage.activeUser`, then the page's `swimmerId` (the same order as `current-user.js`).
-- A logged-out visitor (`NEW`) gets a log-in prompt.
-- A non-member (`NEW01`) gets a join prompt.
-- A member with no Fitness Log data (`NOFLOG`, Robin Ellery, a standard member; since 2026-12-17) gets the first-time state everywhere: the welcome on Home, no event sign-ups, and empty logs on Training Tools and Race Tools. Unlike `?empty=1`, which only the FLOG pages read, it's a persona, so every page that reads the log sees it empty. `"flogLog": false` in `users.json` keeps `npm run flog:seed` from giving it a log.
+**Who's visiting:** the `?swimmerid=` test swimmer (`persona.js`), then `sessionStorage.activeUser`, then the page's `swimmerId` (the same order as `current-user.js`).
+- A logged-out visitor (`?swimmerid=null`) gets a log-in prompt.
+- A non-member (`VE5DG`, an expired member; also `J5SZJ`, `LZ9JG`, `L4B99`) gets a join prompt.
+- A member with no Fitness Log data (`KMFW5`, Robin Ellery, a standard member; since 2026-12-17) gets the first-time state everywhere: the welcome on Home, no event sign-ups, and empty logs on Training Tools and Race Tools. Unlike `?empty=1`, which only the FLOG pages read, it's a persona, so every page that reads the log sees it empty. `"flogLog": false` in `users.json` keeps `npm run flog:seed` from giving it a log.
 - `?empty=1` shows the first-time state for any member, with its own empty data.
 
 **Virtual events (since 2026-11-18; the primer's shapes since 2026-11-30):** Events lists this year's events, Go the Distance and three distance challenges (the Virtual Championships card went 2026-12-17; its past results still list), with Sign up, Remove yourself and Re-enter, then past years'. A distance event you're in shows progress and milestones: Go the Distance this year's swims, a challenge (since 2026-12-17) every swim ever logged, the lifetime total. Since 2026-12-17 Go the Distance's cards are one group at the top (its event card, Monthly progress beside it from 992px, Awards across under both) and the three challenges a row below, then Past events. In Go the Distance, a Monthly progress card follows its event (`#monthly-progress`), and Home shows a Go the Distance card under the calendar (above it until 2026-12-04). Since 2026-12-04, Go the Distance's milestone awards (50, 100, 250 and 500 miles, ordered from SwimOutlet; usms.org/gothedistance) are a card on Events after Monthly progress (`#awards`), with last year's too from January 1 to 15, and Home's card shows the award earned (the legacy FLOG's awards graphic) or the next one. Home's list view went 2026-11-12 and stays out (a deliberate change, in the notes).
@@ -69,7 +69,7 @@ The only file that knows where data comes from. Each function returns a Promise,
 | `reset()` | `POST /api/flog/reset` (mockup only) |
 
 - **Where it calls:** `/api/flog` on the same site (the dev server, Netlify, snapshots). On GitHub Pages (`j-place.github.io`) it calls `https://usms-mockup.netlify.app/api/flog`, which needs `deploy:prototype` to have run with the function.
-- **Who's asking:** `X-Flog-Swimmer` (the `?user=` persona), `X-Flog-Visitor` (a random id kept in `localStorage` as `flog.visitor`, so each browser gets its own copy of the sample data) and `X-Flog-Empty: 1` for `?empty=1`.
+- **Who's asking:** `X-Flog-Swimmer` (the `?swimmerid=` test swimmer), `X-Flog-Visitor` (a random id kept in `localStorage` as `flog.visitor`, so each browser gets its own copy of the sample data) and `X-Flog-Empty: 1` for `?empty=1`.
 - **Errors:** a failed call rejects with `{ status, problems: [{ field, message }] }`, the API's own body (`status` 0 when it couldn't be reached). The form shows the problems in a summary that links to each field, and under the field itself.
 
 ### The server's side: `api/flog/`
@@ -103,7 +103,7 @@ Deploy it from the Mac (`--deploy`, or `/snapshot /myusms/flog`). The container'
 
 ## Checks
 
-Playwright at 375px and 1280px, as KT2JH, GAT0R, NEW01, NEW and with `?empty=1`. Checks:
+Playwright at 375px and 1280px, as KT2JH, GAT0R, NEW01 (now `VE5DG`), NEW (now `null`) and with `?empty=1`. Checks:
 - No console errors (in the container, ignore the unreachable outside hosts).
 - No sideways scroll from FLOG. The site footer overflows by 5px on phones on every page.
 - Visible focus.
