@@ -230,7 +230,9 @@ module.exports = function(eleventyConfig) {
     "/join-usms/join-or-renew":                 "/join-usms/join-or-renew/index.html",
     "/club-central":                            "/club-central/index.html",
     "/club-central/club-login":                 "/club-central/club-login.html",
-    "/fitness-and-training/articles-and-videos": "/fitness-and-training/articles-and-videos/index.html"
+    "/fitness-and-training/articles-and-videos": "/fitness-and-training/articles-and-videos/index.html",
+    "/volunteer-central/guide-to-local-operations/event-management/pool-meet-management/sanction-application-process":
+      "/volunteer-central/guide-to-local-operations/event-management/pool-meet-management/sanction-application-process/index.html"
   };
   const footerHrefsByTitle = {
     "Club Finder": "/clubs/index.html"

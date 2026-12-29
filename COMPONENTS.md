@@ -28,6 +28,7 @@ In short: Covered = you could point a designer at the mockup and say "that's the
 |---|---|---|
 | *(CMS content — no React component)* Board of Directors | `src/pages/volunteer-central/board-of-directors.njk` | Covered |
 | *(CMS content — no React component)* Board of Directors Assignments | `src/pages/volunteer-central/board-assignments.njk` | Covered |
+| *(CMS content — no React component)* Sanction Application Process (GTLO › Events › Pool Meets; rich text + Razor content accordion, flat) | `src/pages/volunteer-central/sanction-application-process.njk` | Covered |
 | *(CMS content — no React component)* Club Central landing page | `src/pages/club-central/index.njk` | Covered |
 | *(Razor)* `Feature/CallToAction/…/CallToAction.cshtml` (CTA card) | `components/cta.njk` macro (used by `club-central/index.njk`; other pages still inline `.cta`) | Partial |
 | `Article.jsx` | `src/pages/swimmer-magazine/**` (SWIMMER only) · `src/pages/fitness-and-training/articles-and-videos/articles/masters-swimming-training-plan-for-former-competitive-swimmers.njk` | Covered |
